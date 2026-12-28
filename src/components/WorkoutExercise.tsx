@@ -11,10 +11,12 @@ import {
 import { buildProgressionSuggestion } from '../lib/progression'
 import { sessionPerformedAt } from '../lib/sessionStats'
 import { convertWeight, formatWeight } from '../lib/units'
-import { CheckIcon, ClockIcon, ChevronDownIcon, MoreIcon } from './icons'
+import { CheckIcon, ClockIcon, MinusIcon, MoreIcon, PlusIcon } from './icons'
+import { NumberPad } from './NumberPad'
 
 // A tap this soon after a set is logged is treated as an accidental repeat.
 const REPEAT_LOG_GUARD_MS = 700
+const MAX_PAD_LENGTH = 7
 
 interface EntryDraft {
   id: string
@@ -84,6 +86,10 @@ function toUnit(draft: EntryDraft, unit: Unit): EntryDraft {
     ? formatWeight(convertWeight(Number(draft.weight), draft.unit, unit))
     : draft.weight
   return { ...draft, weight, unit }
+}
+
+function isTouchScreen(): boolean {
+  return window.matchMedia?.('(pointer: coarse)').matches ?? false
 }
 
 function lastWorkSet(sets: SetEntry[]): SetEntry | undefined {
@@ -169,6 +175,11 @@ export function WorkoutExercise(props: Props) {
   )
   const [manage, setManage] = useState(false)
   const [justLogged, setJustLogged] = useState(false)
+  const [usesPad] = useState(isTouchScreen)
+  const [padField, setPadField] = useState<'weight' | 'reps' | null>(null)
+  const cardRef = useRef<HTMLElement>(null)
+  const replaceOnKeyRef = useRef(false)
+  const loggedSetsRef = useRef<HTMLOListElement>(null)
   const lock = useRef(false)
   const justLoggedRef = useRef(false)
   const guardTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -297,6 +308,40 @@ export function WorkoutExercise(props: Props) {
     }
   }, [])
 
+  useEffect(() => {
+    const row = loggedSetsRef.current
+    if (row && !selected) row.scrollLeft = row.scrollWidth
+  }, [completed.length, padField, selected])
+
+  useEffect(() => {
+    if (!padField) return
+    function closeWhenOutside(event: Event): void {
+      if (!cardRef.current?.contains(event.target as Node)) setPadField(null)
+    }
+    document.addEventListener('pointerdown', closeWhenOutside)
+    return () => document.removeEventListener('pointerdown', closeWhenOutside)
+  }, [padField])
+
+  function openPad(field: 'weight' | 'reps'): void {
+    if (!usesPad || padField === field) return
+    replaceOnKeyRef.current = true
+    setPadField(field)
+  }
+
+  function pressPadKey(key: string): void {
+    if (!padField) return
+    const current = replaceOnKeyRef.current ? '' : draftRef.current[padField]
+    replaceOnKeyRef.current = false
+    if (current.length >= MAX_PAD_LENGTH || (key === '.' && current.includes('.'))) return
+    change(padField, key === '.' && !current ? '0.' : current + key)
+  }
+
+  function deletePadKey(): void {
+    if (!padField) return
+    replaceOnKeyRef.current = false
+    change(padField, draftRef.current[padField].slice(0, -1))
+  }
+
   function change(field: 'weight' | 'reps', value: string): void {
     const next = { ...draftRef.current, [field]: value }
     draftRef.current = next
@@ -347,6 +392,7 @@ export function WorkoutExercise(props: Props) {
   async function complete(): Promise<void> {
     if (lock.current || savingRef.current || savedRef.current || justLoggedRef.current)
       return
+    setPadField(null)
     const next = draftRef.current
     if (!validDraft(next)) {
       setError('Enter a weight of 0 or more and whole reps above 0.')
@@ -447,6 +493,7 @@ export function WorkoutExercise(props: Props) {
   }
 
   async function finishEditing(): Promise<void> {
+    setPadField(null)
     await persist()
     if (mountedRef.current && savedRef.current && !dirtyRef.current) nextSet()
   }
@@ -568,7 +615,6 @@ export function WorkoutExercise(props: Props) {
               </span>
             ) : null}
           </span>
-          <ChevronDownIcon width={18} height={18} className="exercise-card__chevron" />
         </button>
       </article>
     )
@@ -576,8 +622,9 @@ export function WorkoutExercise(props: Props) {
 
   return (
     <article
+      ref={cardRef}
       data-exercise-id={exercise.id}
-      className={`exercise-card exercise-card--active${work.length >= workTarget ? ' exercise-card--complete' : ''}`}
+      className={`exercise-card exercise-card--active${padField ? ' exercise-card--entering' : ''}${work.length >= workTarget ? ' exercise-card--complete' : ''}`}
     >
       <div className="exercise-card__head">
         <button
@@ -678,7 +725,10 @@ export function WorkoutExercise(props: Props) {
         </div>
       ) : null}
       {completed.length ? (
-        <ol className="logged-sets" aria-label={`Sets logged for ${exercise.name}`}>
+        <ol
+          ref={loggedSetsRef}
+          className="logged-sets"
+          aria-label={`Sets logged for ${exercise.name}`}>
           {completed.map((set, index) => {
             const state =
               set.id === selected?.id
@@ -699,7 +749,7 @@ export function WorkoutExercise(props: Props) {
                 </span>
                 <span className="logged-set__state">
                   <CheckIcon width={14} height={14} />
-                  <span className="logged-set__state-text">{state}</span>
+                  <span className="visually-hidden">{state}</span>
                 </span>
                 {state === 'Editing' ? null : (
                   <button
@@ -709,7 +759,7 @@ export function WorkoutExercise(props: Props) {
                     disabled={busy || pendingCorrection}
                     onClick={() => editSet(set)}
                   >
-                    Edit
+                    <span className="visually-hidden">Edit</span>
                   </button>
                 )}
               </li>
@@ -732,21 +782,28 @@ export function WorkoutExercise(props: Props) {
           </span>
         </div>
         <div className={`set-entry${error ? ' set-entry--invalid' : ''}`}>
-          <label className="set-entry__field">
+          <label
+            className={`set-entry__field${padField === 'weight' ? ' set-entry__field--entering' : ''}`}
+          >
             <span className="field__label">Weight ({draft.unit})</span>
             <input
               className={`set-entry__input${draft.weight.length > 5 ? ' set-entry__input--long' : ''}`}
               type="text"
-              inputMode="decimal"
+              inputMode={usesPad ? 'none' : 'decimal'}
+              onFocus={() => openPad('weight')}
+              onClick={() => openPad('weight')}
               autoComplete="off"
               aria-label={`${exercise.name} weight`}
               aria-invalid={Boolean(error) || undefined}
+              placeholder="0"
               value={draft.weight}
               onChange={(event) => change('weight', event.target.value.replace(',', '.'))}
               onBlur={blur}
             />
           </label>
-          <div className="set-entry__field">
+          <div
+            className={`set-entry__field set-entry__field--reps${padField === 'reps' ? ' set-entry__field--entering' : ''}`}
+          >
             <label className="field__label" htmlFor={`reps-${sessionId}-${exercise.id}`}>
               Reps
             </label>
@@ -758,16 +815,19 @@ export function WorkoutExercise(props: Props) {
                 disabled={!canAdjustReps || Number(draft.reps) <= 0}
                 onClick={() => adjustReps(-1)}
               >
-                −1
+                <MinusIcon width={22} height={22} />
               </button>
               <input
                 id={`reps-${sessionId}-${exercise.id}`}
                 className={`set-entry__input${draft.reps.length > 2 ? ' set-entry__input--long' : ''}`}
                 type="text"
-                inputMode="numeric"
+                inputMode={usesPad ? 'none' : 'numeric'}
+                onFocus={() => openPad('reps')}
+                onClick={() => openPad('reps')}
                 autoComplete="off"
                 aria-label={`${exercise.name} reps`}
                 aria-invalid={Boolean(error) || undefined}
+                placeholder="0"
                 value={draft.reps}
                 onChange={(event) => change('reps', event.target.value)}
                 onBlur={blur}
@@ -782,11 +842,18 @@ export function WorkoutExercise(props: Props) {
                 disabled={!canAdjustReps || Number(draft.reps) >= Number.MAX_SAFE_INTEGER}
                 onClick={() => adjustReps(1)}
               >
-                +1
+                <PlusIcon width={22} height={22} />
               </button>
             </div>
           </div>
         </div>
+        {padField ? (
+          <NumberPad
+            allowDecimal={padField === 'weight'}
+            onKey={pressPadKey}
+            onDelete={deletePadKey}
+          />
+        ) : null}
         {error ? (
           <p className="entry-error" role="alert">
             {error}

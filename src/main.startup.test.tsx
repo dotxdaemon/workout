@@ -73,7 +73,7 @@ describe('main startup', () => {
   it('launches on the same canvas color the app renders', () => {
     const manifest = JSON.parse(manifestSource)
     const themeColor = indexHtml.match(/name="theme-color" content="([^"]+)"/)?.[1]
-    expect(themeColor).toBe('#101114')
+    expect(themeColor).toBe('#1b1628')
     expect(manifest.background_color).toBe(themeColor)
     expect(manifest.theme_color).toBe(themeColor)
   })

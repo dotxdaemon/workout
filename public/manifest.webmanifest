@@ -5,17 +5,17 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#101114",
-  "theme_color": "#101114",
+  "background_color": "#1b1628",
+  "theme_color": "#1b1628",
   "icons": [
     {
-      "src": "/icons/steel-plate-192.png",
+      "src": "/icons/satin-plate-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/steel-plate-512.png",
+      "src": "/icons/satin-plate-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

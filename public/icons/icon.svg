@@ -1,41 +1,41 @@
 <!-- ABOUTME: App icon showing a loaded weight plate seen from the end of a steel bar. -->
-<!-- ABOUTME: Source artwork for the steel-plate-180, steel-plate-192, and steel-plate-512 PNG icons. -->
+<!-- ABOUTME: Source artwork for the satin-plate-180, satin-plate-192, and satin-plate-512 PNG icons. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <defs>
 
-<radialGradient id="bg" cx=".5" cy=".36" r=".8"><stop offset="0" stop-color="#34373f"/><stop offset=".55" stop-color="#1b1d22"/><stop offset="1" stop-color="#0d0e10"/></radialGradient>
+<radialGradient id="bg" cx=".5" cy=".36" r=".8"><stop offset="0" stop-color="#e6daff"/><stop offset=".55" stop-color="#c3adf4"/><stop offset="1" stop-color="#9b7fdd"/></radialGradient>
 
-<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f1f2f4"/><stop offset="1" stop-color="#c4c8cf"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d6e6"/><stop offset=".5" stop-color="#8f8aa3"/><stop offset="1" stop-color="#4f4a63"/></linearGradient>
 
-<linearGradient id="dish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd2d8"/><stop offset="1" stop-color="#eceef1"/></linearGradient>
+<linearGradient id="dish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a455e"/><stop offset="1" stop-color="#6f6a85"/></linearGradient>
 
-<linearGradient id="lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b909a"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2740"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
 
-<linearGradient id="hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9ccd3"/></linearGradient>
+<linearGradient id="hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5b0c8"/><stop offset="1" stop-color="#5b5670"/></linearGradient>
 
 <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c7cf"/><stop offset="1" stop-color="#7d828d"/></linearGradient>
 
-<linearGradient id="hole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0c0e"/><stop offset="1" stop-color="#202329"/></linearGradient>
+<linearGradient id="hole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1430"/><stop offset="1" stop-color="#202329"/></linearGradient>
 
 <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="26"/></filter>
 <filter id="s2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
-<ellipse cx="512" cy="566" rx="356" ry="350" fill="#000" opacity=".6" filter="url(#sh)"/>
+<ellipse cx="512" cy="566" rx="356" ry="350" fill="#3b2470" opacity=".55" filter="url(#sh)"/>
 <circle cx="512" cy="512" r="372" fill="url(#rim)"/>
 <circle cx="512" cy="512" r="304" fill="url(#lip)"/>
 <circle cx="512" cy="512" r="294" fill="url(#dish)"/>
 <g transform="translate(0 7)">
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(0 512 512)" fill="none" stroke="#ffffff" stroke-width="80.0" stroke-linecap="round"/></g>
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(0 512 512)" fill="none" stroke="#17191d" stroke-width="80.0" stroke-linecap="round"/>
+<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(0 512 512)" fill="none" stroke="#a7a2ba" stroke-width="80.0" stroke-linecap="round"/></g>
+<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(0 512 512)" fill="none" stroke="#2a2140" stroke-width="80.0" stroke-linecap="round"/>
 <g transform="translate(0 7)">
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(120 512 512)" fill="none" stroke="#ffffff" stroke-width="80.0" stroke-linecap="round"/></g>
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(120 512 512)" fill="none" stroke="#17191d" stroke-width="80.0" stroke-linecap="round"/>
+<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(120 512 512)" fill="none" stroke="#a7a2ba" stroke-width="80.0" stroke-linecap="round"/></g>
+<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(120 512 512)" fill="none" stroke="#2a2140" stroke-width="80.0" stroke-linecap="round"/>
 <g transform="translate(0 7)">
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(240 512 512)" fill="none" stroke="#ffffff" stroke-width="80.0" stroke-linecap="round"/></g>
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(240 512 512)" fill="none" stroke="#17191d" stroke-width="80.0" stroke-linecap="round"/>
-<circle cx="512" cy="522" r="132" fill="#4a4e57" opacity=".55" filter="url(#s2)"/>
+<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(240 512 512)" fill="none" stroke="#a7a2ba" stroke-width="80.0" stroke-linecap="round"/></g>
+<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(240 512 512)" fill="none" stroke="#2a2140" stroke-width="80.0" stroke-linecap="round"/>
+<circle cx="512" cy="522" r="132" fill="#1a1430" opacity=".55" filter="url(#s2)"/>
 <circle cx="512" cy="512" r="128" fill="url(#hub)"/>
-<circle cx="512" cy="512" r="94" fill="#0e0f12"/>
+<circle cx="512" cy="512" r="94" fill="#1a1430"/>
 <circle cx="512" cy="512" r="82" fill="url(#steel)"/>
 </svg>

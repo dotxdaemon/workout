@@ -689,6 +689,78 @@ describe('WorkoutExercise saving', () => {
       'Correction not saved',
     )
   })
+
+  it('scrolls the logged sets to the latest one', async () => {
+    const width = vi
+      .spyOn(HTMLOListElement.prototype, 'scrollWidth', 'get')
+      .mockReturnValue(640)
+    await render()
+    expect(host.querySelector('.logged-sets')!.scrollLeft).toBe(640)
+    width.mockReturnValue(780)
+    await click(button('Log set'))
+    await waitUntil(async () => host.querySelectorAll('.logged-set').length === 2)
+    expect(host.querySelector('.logged-sets')!.scrollLeft).toBe(780)
+    width.mockRestore()
+  })
+
+  describe('on a touch screen', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(pointer: coarse)',
+      }))
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    const field = (name: string) =>
+      host.querySelector<HTMLInputElement>(`[aria-label="Press ${name}"]`)!
+    const pad = () => host.querySelector('.number-pad')
+    const focus = async (input: HTMLInputElement) => {
+      await act(async () => input.focus())
+    }
+
+    it('types weight and reps on the built-in pad instead of the system keyboard', async () => {
+      await render([])
+      expect(pad()).toBeNull()
+      expect(field('weight').inputMode).toBe('none')
+
+      await focus(field('weight'))
+      for (const key of ['1', '3', '7', '.', '5']) await click(button(key))
+      expect(field('weight').value).toBe('137.5')
+
+      await focus(field('reps'))
+      expect(button('.')).toBeUndefined()
+      for (const key of ['1', '2']) await click(button(key))
+      expect(field('reps').value).toBe('12')
+
+      await click(button('Log set'))
+      await waitUntil(async () => (await db.setEntries.count()) === 2)
+      expect(await db.setEntries.toArray()).toContainEqual(
+        expect.objectContaining({ weight: 137.5, reps: 12 }),
+      )
+      expect(pad()).toBeNull()
+    })
+
+    it('replaces a prefilled value with the first key and erases with delete', async () => {
+      await render()
+      await focus(field('weight'))
+      await click(button('9'))
+      expect(field('weight').value).toBe('9')
+      await click(button('0'))
+      expect(field('weight').value).toBe('90')
+      await click(host.querySelector<HTMLButtonElement>('[aria-label="Delete"]')!)
+      expect(field('weight').value).toBe('9')
+    })
+
+    it('closes the pad when something outside the exercise is touched', async () => {
+      await render()
+      await focus(field('reps'))
+      expect(pad()).not.toBeNull()
+      await act(async () => {
+        document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      })
+      expect(pad()).toBeNull()
+    })
+  })
 })
 
 async function click(button: HTMLElement): Promise<void> {

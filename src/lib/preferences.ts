@@ -21,7 +21,7 @@ function isThemeMode(value: unknown): value is ThemeMode {
 }
 
 // Matches --canvas for each theme in index.css
-const canvasColors: Record<ThemeMode, string> = { dark: '#101114', light: '#f4f4f2' }
+const canvasColors: Record<ThemeMode, string> = { dark: '#1b1628', light: '#f6f2fd' }
 
 export function applyTheme(theme: ThemeMode): void {
   document.documentElement.setAttribute('data-theme', theme)

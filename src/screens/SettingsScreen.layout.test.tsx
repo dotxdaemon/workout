@@ -192,9 +192,9 @@ describe('Settings screen layout', () => {
     document.head.append(meta)
     try {
       applyTheme('light')
-      expect(meta.content).toBe('#f4f4f2')
+      expect(meta.content).toBe('#f6f2fd')
       applyTheme('dark')
-      expect(meta.content).toBe('#101114')
+      expect(meta.content).toBe('#1b1628')
     } finally {
       meta.remove()
     }
