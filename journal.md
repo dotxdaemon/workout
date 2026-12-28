@@ -424,3 +424,13 @@
 - Sean asked: "redo the icon to something new". This replaces the April instruction.
 - Result: `public/icons/icon.svg` is a drawn weight plate on a steel bar in the app's orange and graphite; `plate-180/192/512.png` are rendered from it. The PNGs have their own file names and the cache is `workout-shell-v8`, because icons and the manifest are served cache-first and an unchanged URL kept the earlier picture.
 - Verification: 211 tests, lint, typecheck, build pass; Chromium upgrade from the v7 build loads the plate icons on the first open and still opens offline. Whether iOS refreshes an already installed icon is unknown.
+
+2026-12-28 (visual redesign, orange removed)
+- Previously tried: the same-day layout tidy changed 0 to 15% of the pixels per screen, so the app still looked the same. The first redesign draft put the active exercise on a solid orange card.
+- Sean asked: "why does it look exactly the same", then "just change it", then "the orange looks horrendous".
+- Error after trying: orange was the only accent (buttons, tab marker, icon), so making it larger made the look worse. Negative margins on the draft cards were also cut off by `.page { overflow-x: clip }`.
+- Result: no orange anywhere. Black, white and gray only; green and red are kept for saved, error and delete. Every exercise is a rounded tile, the active one is a lighter graphite card (near-black in Day) with large weight and reps fields and a white Log set button. Titles are 48px, selected days and segments are inverted. The date and the header button share a line so long day names get the full width. Long weights and reps drop to 32px so they fit.
+- Icon: the same plate in white and steel, saved as `steel-plate-180/192/512.png`; cache is `workout-shell-v9`.
+- `.app-shell`, `.screen-area` and the nav geometry are unchanged (779.8 to 844). No Dexie change.
+- Verification: 211 tests, lint, typecheck, build exit 0; `check-train-redesign.js` 16/16 (5 of those fail on the earlier look); 14 states in both themes at 390 and 320 wide with no text under 4.5:1, no overflow and no target under 44px. Playwright Chromium only, no real iPhone.
+- Do not bring orange back.

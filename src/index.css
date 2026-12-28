@@ -1,22 +1,34 @@
 /* ABOUTME: Defines the design tokens and component styles for the workout tracker. */
-/* ABOUTME: Graphite surfaces, off-white text, and one warm orange accent reserved for logging and focus. */
+/* ABOUTME: Rounded tiles on graphite or paper, in black, white, and gray; color is kept for saved and error states. */
 :root {
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
+  --font-display: 'Avenir Next Condensed', 'Roboto Condensed', var(--font-sans);
 
-  /* Dark theme: graphite canvas, off-white text, warm orange accent */
+  /* The exercise being logged sits on a dark card in both themes */
+  --card-focus: #2e3139;
+  --on-card-focus: #f7f7f8;
+  --card-focus-muted: #c6c9d1;
+  --card-focus-control: #3f434d;
+  --card-focus-danger: #ff9d90;
+  --card-focus-success: #8fe0a6;
+  --entry: #0e0f12;
+  --entry-control: #2e3139;
+  --entry-line: #7f8591;
+  --inverse: #f4f4f5;
+  --on-inverse: #15161a;
+
+  /* Dark theme: graphite canvas, off-white text and controls */
   --canvas: #101114;
-  --surface: #1a1c20;
-  --surface-raised: #24272d;
+  --surface: #1d1f24;
+  --surface-raised: #2a2d34;
   --surface-selected: #363a42;
   --divider: #343840;
   --control-border: #707783;
   --text-primary: #f4f4f5;
   --text-secondary: #b0b4bd;
-  --accent: #ff9b54;
-  --accent-pressed: #f28437;
-  --on-accent: #17120e;
+  --accent: #f4f4f5;
   --danger: #ff8f80;
   --success: #86d69b;
   --backdrop: rgba(6, 7, 9, 0.72);
@@ -28,9 +40,10 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
 
   --safe-area-top: env(safe-area-inset-top);
   --safe-area-bottom-capped: min(env(safe-area-inset-bottom), 36px);
@@ -51,18 +64,23 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  /* Light theme: warm paper canvas, near-black text, a deeper orange that holds contrast on white */
+  /* Light theme: warm paper canvas, near-black text and controls */
   --canvas: #f4f4f2;
   --surface: #ffffff;
-  --surface-raised: #ecedef;
-  --surface-selected: #d9dbdf;
+  --surface-raised: #ebebe7;
+  --surface-selected: #d9d9d4;
   --divider: #d6d8dc;
   --control-border: #757b86;
   --text-primary: #17181b;
   --text-secondary: #4b5059;
-  --accent: #b9480d;
-  --accent-pressed: #9c3c09;
-  --on-accent: #ffffff;
+  --accent: #17181b;
+  --card-focus: #17181b;
+  --card-focus-control: #30333b;
+  --entry: #2b2e35;
+  --entry-control: #444852;
+  --entry-line: #8f95a1;
+  --inverse: #17181b;
+  --on-inverse: #ffffff;
   --danger: #b42318;
   --success: #1e7a3c;
   --backdrop: rgba(23, 24, 27, 0.4);
@@ -155,7 +173,7 @@ textarea {
   position: relative;
   z-index: 40;
   background: var(--canvas);
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid transparent;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0.45rem 0.55rem max(0.5rem, var(--safe-area-bottom-capped));
@@ -182,14 +200,14 @@ textarea {
 
 .nav-link__label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .nav-link--active {
-  color: var(--text-primary);
+  color: var(--accent);
 }
 
-/* A short bar above the active destination is the only selected indicator */
+/* A short bar above the active destination marks it without relying on brightness */
 .nav-link--active::before {
   content: '';
   position: absolute;
@@ -204,10 +222,11 @@ textarea {
 
 /* ---------- Typography ---------- */
 .page-title {
-  font-size: 30px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .eyebrow {
@@ -256,11 +275,11 @@ textarea {
   border: 1px solid transparent;
   background: var(--surface-raised);
   color: var(--text-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
-  min-height: 48px;
+  min-height: 52px;
   padding: 0 var(--space-4);
   display: inline-flex;
   align-items: center;
@@ -283,22 +302,27 @@ textarea {
 }
 
 .btn--primary {
-  min-height: 52px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 17px;
-  font-weight: 700;
+  min-height: 60px;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-size: 19px;
+  font-weight: 800;
 }
 
 .btn--primary:active {
-  background: var(--accent-pressed);
+  opacity: 0.85;
 }
 
 .btn--secondary,
 .btn--ghost,
 .btn--dashed {
   background: transparent;
+  border-width: 2px;
   border-color: var(--control-border);
+}
+
+.btn--dashed {
+  border-style: dashed;
 }
 
 .btn--secondary:active,
@@ -309,6 +333,7 @@ textarea {
 
 .btn--danger {
   background: transparent;
+  border-width: 2px;
   border-color: var(--control-border);
   color: var(--danger);
 }
@@ -328,7 +353,7 @@ textarea {
 
 .btn--small {
   min-height: 44px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   font-size: 15px;
 }
 
@@ -343,7 +368,7 @@ textarea {
   color: var(--text-secondary);
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-md);
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -487,8 +512,8 @@ select {
   display: inline-grid;
   grid-auto-flow: column;
   gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
+  padding: 4px;
+  border-radius: var(--radius-pill);
   background: var(--surface-raised);
 }
 
@@ -498,18 +523,18 @@ select {
   background: transparent;
   color: var(--text-secondary);
   font-size: 15px;
-  font-weight: 600;
-  min-height: 38px;
+  font-weight: 700;
+  min-height: 44px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
 }
 
 .segmented__option--active {
-  background: var(--surface-selected);
-  color: var(--text-primary);
+  background: var(--text-primary);
+  color: var(--canvas);
 }
 
 /* ---------- Layout helpers ---------- */
@@ -520,8 +545,10 @@ select {
 }
 
 .panel__title {
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 800;
 }
 
 .stack {
@@ -542,7 +569,7 @@ select {
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface);
-  border: 1px solid var(--divider);
+  border: 2px solid var(--divider);
   font-size: 15px;
 }
 
@@ -604,33 +631,38 @@ select {
 
 .training-header {
   display: grid;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
 }
 
 .session-date {
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
+/* The action sits beside the date so the title keeps the full width */
 .training-header__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  display: contents;
 }
 
 .training-ledger__title {
+  grid-row: 2;
+  grid-column: 1 / -1;
   min-width: 0;
-  font-size: 30px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 .routine-menu-button {
   flex: 0 0 auto;
+  border-color: transparent;
+  background: var(--surface);
 }
 
 /* ---------- Exercise list ---------- */
@@ -645,23 +677,31 @@ select {
 }
 
 .training-ledger__entries {
-  gap: 0;
+  gap: var(--space-2);
 }
 
 .exercise-card {
   display: grid;
-  gap: var(--space-1);
-  border-bottom: 1px solid var(--divider);
-}
-
-/* The exercise being logged is the one filled surface on the page */
-.exercise-card--active {
-  gap: var(--space-2);
-  margin: var(--space-2) 0;
-  padding: var(--space-2) var(--space-4) var(--space-4);
-  border-bottom: 0;
   border-radius: var(--radius-lg);
   background: var(--surface);
+}
+
+/* Everything inside the active card reads its colors from the card's own tokens */
+.exercise-card--active {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: 32px;
+  background: var(--card-focus);
+  color: var(--on-card-focus);
+  --surface-raised: var(--card-focus-control);
+  --surface-selected: var(--card-focus-control);
+  --divider: var(--card-focus-control);
+  --control-border: #868c98;
+  --text-primary: var(--on-card-focus);
+  --text-secondary: var(--card-focus-muted);
+  --accent: var(--on-card-focus);
+  --danger: var(--card-focus-danger);
+  --success: var(--card-focus-success);
 }
 
 .exercise-card__head {
@@ -677,8 +717,8 @@ select {
   width: 100%;
   border: 0;
   background: none;
-  padding: 10px 0;
-  min-height: 64px;
+  padding: var(--space-3) var(--space-4) var(--space-3) 20px;
+  min-height: 76px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -709,18 +749,18 @@ select {
 }
 
 .exercise-card__name {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .exercise-card--active .exercise-card__name {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 .exercise-card__summary {
@@ -758,18 +798,23 @@ select {
 }
 
 .exercise-card__chevron {
-  color: var(--text-secondary);
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text-primary);
 }
 
 .exercise-history-button {
   flex: 0 0 auto;
-  padding: 0 var(--space-2);
+  padding: 0 10px;
   gap: 6px;
+  background: var(--card-focus-control);
 }
 
 .exercise-menu-button[aria-expanded='true'] {
-  background: var(--surface-raised);
-  color: var(--text-primary);
+  background: var(--on-card-focus);
+  color: var(--card-focus);
 }
 
 /* ---------- Previous performance ---------- */
@@ -789,8 +834,7 @@ select {
 }
 
 .previous-performance__value {
-  margin-left: 6px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -802,19 +846,22 @@ select {
 /* ---------- Logged sets ---------- */
 .logged-sets {
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: 0;
   padding: 0;
-  border-top: 1px solid var(--divider);
+  display: grid;
+  gap: 6px;
 }
 
 .logged-set {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
   align-items: baseline;
   align-content: center;
   gap: var(--space-2);
-  min-height: 48px;
-  border-bottom: 1px solid var(--divider);
+  min-height: 52px;
+  padding-inline: var(--space-3) var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--card-focus-control);
   font-variant-numeric: tabular-nums;
 }
 
@@ -824,21 +871,24 @@ select {
 }
 
 .logged-set--selected {
-  box-shadow: inset 3px 0 0 var(--accent);
-  margin-inline: calc(-1 * var(--space-2));
-  padding-inline: var(--space-2);
-  background: var(--surface-raised);
+  padding-right: var(--space-4);
+  background: var(--on-card-focus);
+  color: var(--card-focus);
+  --text-primary: var(--card-focus);
+  --text-secondary: var(--card-focus);
 }
 
 .logged-set__index {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text-secondary);
 }
 
 .logged-set__value {
-  font-size: 17px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -883,8 +933,13 @@ select {
 .quick-entry {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-2);
   scroll-margin-block: 5rem;
+}
+
+.quick-entry__save,
+.quick-entry__save:active {
+  background: var(--on-card-focus);
+  color: var(--card-focus);
 }
 
 .entry-meta {
@@ -896,64 +951,98 @@ select {
 }
 
 .entry-caption {
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 800;
 }
 
 .save-state {
   font-size: 14px;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
 .set-entry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--space-2);
 }
 
 .set-entry__field {
   display: grid;
   align-content: start;
-  gap: 6px;
   min-width: 0;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border-radius: 22px;
+  background: var(--entry);
+}
+
+.set-entry__field .field__label {
+  text-align: center;
+  font-size: 14px;
+}
+
+.set-entry__field:focus-within {
+  box-shadow: 0 0 0 3px var(--on-card-focus);
+}
+
+.set-entry--invalid .set-entry__field {
+  box-shadow: 0 0 0 3px var(--card-focus-danger);
 }
 
 .set-entry__input {
   width: 100%;
   min-width: 0;
   height: 60px;
-  padding: 0 var(--space-2);
-  font-size: 32px;
-  font-weight: 700;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--entry-line);
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.set-entry__input--long {
+  font-size: 32px;
+}
+
+.set-entry__input:focus,
+.set-entry__input[aria-invalid='true'] {
+  box-shadow: none;
 }
 
 .set-entry__reps-control {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 6px;
-  align-items: stretch;
+  gap: 2px;
+  align-items: center;
 }
 
 .set-entry__adjust {
   appearance: none;
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  border-radius: 50%;
+  background: var(--entry-control);
   color: var(--text-primary);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  min-width: 44px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .set-entry__adjust:active {
-  background: var(--surface-selected);
+  background: var(--on-card-focus);
+  color: var(--card-focus);
 }
 
 .set-entry__adjust:disabled {
@@ -964,6 +1053,7 @@ select {
 
 .entry-error {
   font-size: 15px;
+  font-weight: 700;
   color: var(--danger);
 }
 
@@ -981,9 +1071,9 @@ select {
 .exercise-options {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--divider);
-  border-bottom: 1px solid var(--divider);
+  padding: var(--space-4);
+  border-radius: 22px;
+  background: var(--card-focus-control);
 }
 
 .suggestion {
@@ -994,23 +1084,25 @@ select {
 .notes-input {
   width: 100%;
   min-height: 72px;
+  background: var(--card-focus);
 }
 
 /* ---------- Add exercise and finish ---------- */
 .add-exercise {
   appearance: none;
-  border: 0;
+  border: 2px dashed var(--control-border);
+  border-radius: var(--radius-lg);
   background: none;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: 52px;
+  min-height: 64px;
   padding: 0;
   color: var(--text-primary);
   font-size: 16px;
-  font-weight: 600;
-  text-align: left;
+  font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -1051,7 +1143,17 @@ select {
 .finish-section {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.finish-workout {
+  min-height: 60px;
+  border-color: var(--text-primary);
+  font-size: 18px;
+}
+
+.finish-workout:disabled {
+  border-color: var(--divider);
 }
 
 .finish-section__hint {
@@ -1066,6 +1168,7 @@ select {
   margin: 0;
   padding: 0;
   display: grid;
+  gap: var(--space-2);
 }
 
 .routine-option {
@@ -1075,11 +1178,11 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 64px;
-  padding: var(--space-3) 0;
+  min-height: 88px;
+  padding: var(--space-3) 20px;
   border: 0;
-  border-bottom: 1px solid var(--divider);
-  background: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
@@ -1089,6 +1192,13 @@ select {
 .routine-option:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.routine-option--current {
+  background: var(--inverse);
+  --text-primary: var(--on-inverse);
+  --text-secondary: var(--on-inverse);
+  color: var(--on-inverse);
 }
 
 .routine-option__text {
@@ -1104,8 +1214,10 @@ select {
 }
 
 .routine-option__name {
-  font-size: 17px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
@@ -1116,10 +1228,6 @@ select {
   flex: 0 0 auto;
   font-size: 14px;
   font-weight: 600;
-}
-
-.routine-option__current svg {
-  color: var(--accent);
 }
 
 /* ---------- Bottom sheet ---------- */
@@ -1140,7 +1248,7 @@ select {
   width: min(100%, 720px);
   max-height: min(84dvh, 760px);
   overflow: hidden;
-  border-radius: 16px 16px var(--radius-lg) var(--radius-lg);
+  border-radius: 32px;
   border: 1px solid var(--divider);
   background: var(--surface);
   padding: var(--space-2) var(--space-4) var(--space-4);
@@ -1170,8 +1278,6 @@ select {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--divider);
 }
 
 .sheet__title {
@@ -1181,8 +1287,10 @@ select {
 }
 
 .sheet__title h2 {
-  font-size: 20px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.05;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
@@ -1194,14 +1302,16 @@ select {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding-bottom: var(--space-1);
+  border-radius: var(--radius-lg);
 }
 
 /* ---------- History ---------- */
 .history-row {
   display: grid;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--divider);
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3) var(--space-2) 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
 }
 
 .history-row__head {
@@ -1212,8 +1322,9 @@ select {
 }
 
 .history-row__date {
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
 }
 
 .history-sets {
@@ -1258,6 +1369,7 @@ select {
 
 .history-set__editor input {
   width: 100%;
+  background: var(--surface);
 }
 
 .history-estimates summary {
@@ -1321,16 +1433,13 @@ select {
 /* ---------- Edit routines ---------- */
 .edit-mode {
   display: grid;
-  gap: 0;
+  gap: var(--space-3);
 }
 
 .edit-mode > .panel {
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--divider);
-}
-
-.edit-mode > .panel:last-child {
-  border-bottom: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 .split-row {
@@ -1351,11 +1460,11 @@ select {
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 60px;
+  min-height: 68px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-raised);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
@@ -1363,19 +1472,26 @@ select {
 }
 
 .day-row--active {
-  border-color: var(--control-border);
+  background: var(--inverse);
+  color: var(--on-inverse);
+  --text-primary: var(--on-inverse);
+  --text-secondary: var(--on-inverse);
 }
 
 .day-row__badge {
   flex: 0 0 auto;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  font-weight: 700;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--control-border);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+.day-row--active .day-row__badge {
+  border-color: var(--on-inverse);
 }
 
 .day-row__content {
@@ -1386,8 +1502,10 @@ select {
 }
 
 .day-row__name {
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
@@ -1467,8 +1585,8 @@ select {
 }
 
 .edit-exercise__name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -1501,20 +1619,22 @@ select {
 
 /* ---------- Settings ---------- */
 .settings-page {
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .settings-console {
-  padding-top: var(--space-2);
+  padding: var(--space-2) 0 var(--space-1);
 }
 
 .settings-workspace {
   display: grid;
+  gap: var(--space-3);
 }
 
 .settings-panel {
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--divider);
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 .settings-row {
@@ -1552,8 +1672,13 @@ select {
 }
 
 .details {
-  border-bottom: 1px solid var(--divider);
-  padding-bottom: var(--space-3);
+  padding: var(--space-1) 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.details[open] {
+  padding-bottom: 20px;
 }
 
 .details > summary {
@@ -1561,8 +1686,9 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
   list-style: none;
   cursor: pointer;
 }
@@ -1600,11 +1726,11 @@ select {
 }
 
 .file-button {
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--control-border);
+  min-height: 52px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--control-border);
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1647,8 +1773,9 @@ select {
 
 /* ---------- Narrow screens ---------- */
 @media (max-width: 370px) {
-  .training-ledger__title {
-    font-size: 28px;
+  .training-ledger__title,
+  .page-title {
+    font-size: 44px;
   }
 }
 

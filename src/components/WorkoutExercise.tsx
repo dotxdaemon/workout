@@ -735,7 +735,7 @@ export function WorkoutExercise(props: Props) {
           <label className="set-entry__field">
             <span className="field__label">Weight ({draft.unit})</span>
             <input
-              className="set-entry__input"
+              className={`set-entry__input${draft.weight.length > 5 ? ' set-entry__input--long' : ''}`}
               type="text"
               inputMode="decimal"
               autoComplete="off"
@@ -762,7 +762,7 @@ export function WorkoutExercise(props: Props) {
               </button>
               <input
                 id={`reps-${sessionId}-${exercise.id}`}
-                className="set-entry__input"
+                className={`set-entry__input${draft.reps.length > 2 ? ' set-entry__input--long' : ''}`}
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
