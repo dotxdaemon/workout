@@ -16,11 +16,12 @@
   --control-border: #51555c;
   --text-primary: #f6f7f8;
   --text-secondary: #acb0ba;
-  --accent: #c2fa66;
+  --accent-on-dark: #c7c2ed;
+  --accent: var(--accent-on-dark);
   --inverse: var(--accent);
-  --on-inverse: #141710;
+  --on-inverse: #1a1925;
   --danger: #ff9c99;
-  --success: #8fe0a6;
+  --success: var(--accent);
   --backdrop: rgba(5, 6, 8, 0.76);
   --entry: #111316;
   --entry-control: #2a2d32;
@@ -65,11 +66,9 @@
   --control-border: #9ca1a9;
   --text-primary: #17181b;
   --text-secondary: #545962;
-  --accent: #406608;
-  --inverse: #c2fa66;
-  --on-inverse: #141710;
+  --accent: #574c89;
+  --on-inverse: #fff;
   --danger: #b42318;
-  --success: #1e723c;
   --backdrop: rgba(23, 24, 27, 0.48);
   --entry: #f7f8f9;
   --entry-control: #e3e6e9;
@@ -836,6 +835,7 @@ select {
 }
 
 .weight-plates {
+  color: var(--accent-on-dark);
   position: absolute;
   z-index: -1;
   overflow: visible;
@@ -860,7 +860,7 @@ select {
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-  color: #c2fa66;
+  color: var(--accent-on-dark);
   font-weight: 800;
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -902,11 +902,11 @@ select {
 .exercise-tools button:active,
 .exercise-menu-button[aria-expanded='true'] {
   color: #101114;
-  background: #c2fa66;
+  background: var(--accent-on-dark);
 }
 
 .exercise-card__head :focus-visible {
-  outline-color: #c2fa66;
+  outline-color: var(--accent-on-dark);
 }
 
 /* ---------- Previous performance ---------- */

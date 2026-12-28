@@ -86,14 +86,14 @@ export function WeightPlates() {
         <use href="#plate" x="43" />
         <use href="#plate" />
         <g transform="scale(.705 1) rotate(-13)">
-          <circle r="148" stroke="#c2fa66" strokeWidth="3" />
+          <circle r="148" stroke="currentColor" strokeWidth="3" />
           <circle r="125" stroke="#a5aaae" strokeDasharray="2 12" opacity=".18" />
           {[0, 180].map((angle) => (
             <g key={angle} transform={`rotate(${angle})`}>
-              <BrandMark x="-25" y="-143" width="50" height="36" color="#c2fa66" />
+              <BrandMark x="-25" y="-143" width="50" height="36" />
               <g
                 transform="translate(125 -8) rotate(90)"
-                fill="#e0e2df"
+                fill="#e1e1e4"
                 textAnchor="middle"
               >
                 <text fontSize="31" fontWeight="800" y="7">
@@ -124,7 +124,7 @@ export function WeightPlates() {
         <ellipse cx="-186" rx="16" ry="22" fill="url(#bevel)" stroke="#dae0e3" />
         <ellipse cx="-186" rx="13" ry="18.5" fill="#101114" stroke="#090a0c" />
         <ellipse cx="-186" rx="10.5" ry="15" stroke="#73777d" />
-        <BrandMark x="-194" y="-8" width="16" height="16" color="#c2fa66" />
+        <BrandMark x="-194" y="-8" width="16" height="16" />
       </g>
     </svg>
   )

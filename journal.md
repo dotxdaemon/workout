@@ -441,3 +441,8 @@
 - The logger now sits above the numbered plan on phones and alongside it on desktop. Rows show targets, history or today's progress. Both themes use bundled Barlow Condensed and Manrope, graphite, a lime action and an inline steel plate drawing. No orange, service worker or database changes.
 - Caught during review: title and plate overlap, clipped editor controls, a cropped Log set on short laptops, and selection scrolling the logger to the center. The four-day split now uses two lines at 320px. The logger is 399px tall there. At 390×844 the nav still spans y=779.8–844.
 - Verification: 212 tests, lint, typecheck, build and 21 browser checks passed. Playwright Chromium checked 15 widths from 320 to 1440, both themes, touch input, corrections, history and offline reopening. Swipe dismissal works with the known passive touchmove warning. Physical iPhone Safari and installed PWA unverified.
+
+2026-12-28 (workout colors)
+- Sean disliked the green. The lime accent appeared across controls, the exercise heading and the plate artwork. The saved state used a separate green. Keep green and orange out of the palette.
+- Both palette checks failed before the change. Night now uses muted lavender, Day uses deeper violet with white button text, and the dark artwork inherits its highlight. No layout or data changes.
+- Verified 212 tests, typecheck, build, lint and 22 Chromium checks. At 390px and 1440px the controls, selected rows, SVG, saved and editing states had no green tint. Log set contrast measured 10.22:1 in Night and 7.50:1 in Day. No physical iPhone check.

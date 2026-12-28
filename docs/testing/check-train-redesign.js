@@ -54,10 +54,14 @@ async function main() {
       action: getComputedStyle(document.querySelector('.quick-entry__save')).backgroundColor,
       card: cardStyle.backgroundColor,
       tinted: [...document.querySelectorAll('body, .app-shell *')]
-        .filter((element) => !element.closest('.logged-set__state') && element.getBoundingClientRect().width > 1)
+        .filter((element) => element.getBoundingClientRect().width > 1)
         .flatMap((element) => {
           const style = getComputedStyle(element)
-          return [style.color, style.backgroundColor, style.borderTopColor]
+          const colors = [style.color, style.backgroundColor, style.borderTopColor]
+          if (element instanceof SVGElement) {
+            colors.push(...[style.fill, style.stroke].filter((paint) => paint.startsWith('rgb')))
+          }
+          return colors
         })
         .filter((color) => {
           const [red, green, blue, alpha = 1] = color.match(/[\d.]+/g).map(Number)
@@ -83,8 +87,8 @@ async function main() {
   checks['Log set is 56-64px and full width'] = metrics.saveHeight >= 56 && metrics.saveHeight <= 64 && metrics.saveFillsCard
   checks['numbered day chips are gone'] = metrics.dayChips === 0
   checks['one tap logs and prepares Set 2'] = metrics.caption === 'Set 2' && metrics.loggedRows === 1
-  checks['only the lime accent breaks the neutral palette'] =
-    metrics.action === 'rgb(194, 250, 102)' &&
+  checks['Night uses muted lavender for controls, saved sets and artwork'] =
+    metrics.action === 'rgb(199, 194, 237)' &&
     metrics.tinted.every((color) => color === metrics.action)
   checks['Log set stands out from its card'] = metrics.action !== metrics.card
   checks['exercise card keeps its corners inside the page'] = metrics.cardInsidePage
@@ -98,6 +102,13 @@ async function main() {
   checks['long weights and reps fit their fields'] = await card
     .locator('.set-entry__input')
     .evaluateAll((inputs) => inputs.every((input) => input.scrollWidth <= input.clientWidth + 1))
+
+  await page.getByRole('link', { name: 'Settings' }).tap()
+  await page.getByRole('tab', { name: 'Day' }).tap()
+  await page.getByRole('link', { name: 'Train' }).tap()
+  checks['Day uses deep violet controls and a lavender exercise label'] =
+    (await card.locator('.quick-entry__save').evaluate((button) => getComputedStyle(button).backgroundColor)) === 'rgb(87, 76, 137)' &&
+    (await card.locator('.exercise-kicker').evaluate((label) => getComputedStyle(label).color)) === metrics.action
 
   const narrow = await open(320, 693)
   const narrowCard = narrow.locator('.exercise-card--active')
