@@ -434,3 +434,11 @@
 - `.app-shell`, `.screen-area` and the nav geometry are unchanged (779.8 to 844). No Dexie change.
 - Verification: 211 tests, lint, typecheck, build exit 0; `check-train-redesign.js` 16/16 (5 of those fail on the earlier look); 14 states in both themes at 390 and 320 wide with no text under 4.5:1, no overflow and no target under 44px. Playwright Chromium only, no real iPhone.
 - Do not bring orange back.
+
+2026-12-28 (ground-up screen rebuild)
+- Previously tried: the black, white and gray look (live), then four picture options (Native iOS, Set table, Editorial, Deep blue).
+- Sean said: "this looks horrible" about the gray look, and "redo this from the ground up. all of these look awful" about the four options. Nothing goes live until he approves it from real screens.
+- Error after trying: every version kept one structure (a header over a list with the active exercise expanded inside it) and only changed the paint.
+- Result: the active exercise lives in a panel fixed above the navigation, and the rest of the workout is a plain list above it. Log set keeps its position while sets are logged and while typing. On touch screens weight and reps use a built-in number pad (`inputMode="none"`), so the system keyboard is not needed there; notes, search and Settings still use it. Logged sets are a sideways row that follows the latest set. Edit routines keeps move and remove behind each exercise's options button.
+- Color: lavender on dusk violet, from Sean's own icon artwork and the "dark, lavender accent" line in AGENTS.md. No orange. Icon is the steel plate on lavender, `satin-plate-180/192/512.png`; cache is `workout-shell-v10`. `.app-shell` and `.bottom-nav` geometry unchanged (nav 779.8 to 844). No Dexie change.
+- Verification: 215 tests, lint, typecheck, build exit 0; `check-train-redesign.js` 20/20; Playwright Chromium at 390, 360 and 320 wide. Not checked on an iPhone, including whether iOS keeps its keyboard hidden for these fields.

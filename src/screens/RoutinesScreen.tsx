@@ -46,8 +46,8 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CheckIcon,
-  ChevronRightIcon,
   ListIcon,
+  MoreIcon,
   PlusIcon,
   TrashIcon,
 } from '../components/icons'
@@ -1316,7 +1316,6 @@ function EditMode(props: EditModeProps) {
                     ) : null}
                   </span>
                 </span>
-                <ChevronRightIcon className="day-row__chevron" width={18} height={18} />
               </button>
             )
           })}
@@ -1352,45 +1351,44 @@ function EditMode(props: EditModeProps) {
                 className="edit-exercise"
               >
                 <div className="edit-exercise__head">
-                  <div className="edit-exercise__title">
-                    <h3 className="edit-exercise__name">{draft.name || 'Exercise'}</h3>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => props.onToggleAdvanced(draft.draftId)}
-                      aria-expanded={isAdvancedOpen}
-                    >
-                      Advanced
-                    </button>
-                  </div>
-                  <div className="edit-exercise__actions">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => props.onMoveDraft(draft.draftId, -1)}
-                      disabled={index === 0}
-                      aria-label={`Move ${draft.name || 'exercise'} up`}
-                    >
-                      <ArrowUpIcon width={16} height={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => props.onMoveDraft(draft.draftId, 1)}
-                      disabled={index === props.exerciseDrafts.length - 1}
-                      aria-label={`Move ${draft.name || 'exercise'} down`}
-                    >
-                      <ArrowDownIcon width={16} height={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn icon-btn--danger"
-                      onClick={() => props.onRemoveDraft(draft.draftId)}
-                      aria-label={`Remove ${draft.name || 'exercise'}`}
-                    >
-                      <TrashIcon width={16} height={16} />
-                    </button>
-                  </div>
+                  <h3 className="edit-exercise__name">{draft.name || 'Exercise'}</h3>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => props.onToggleAdvanced(draft.draftId)}
+                    aria-expanded={isAdvancedOpen}
+                  >
+                    <MoreIcon width={20} height={20} />
+                    <span className="visually-hidden">Advanced</span>
+                  </button>
+                </div>
+                <div className="edit-exercise__actions" hidden={!isAdvancedOpen}>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => props.onMoveDraft(draft.draftId, -1)}
+                    disabled={index === 0}
+                    aria-label={`Move ${draft.name || 'exercise'} up`}
+                  >
+                    <ArrowUpIcon width={18} height={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => props.onMoveDraft(draft.draftId, 1)}
+                    disabled={index === props.exerciseDrafts.length - 1}
+                    aria-label={`Move ${draft.name || 'exercise'} down`}
+                  >
+                    <ArrowDownIcon width={18} height={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--danger"
+                    onClick={() => props.onRemoveDraft(draft.draftId)}
+                    aria-label={`Remove ${draft.name || 'exercise'}`}
+                  >
+                    <TrashIcon width={18} height={18} />
+                  </button>
                 </div>
 
                 {isAdvancedOpen ? (
