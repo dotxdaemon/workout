@@ -1,6 +1,6 @@
 // ABOUTME: Caches the app shell for offline support and handles fetch strategies by request type.
 // ABOUTME: Keeps UI assets fresh while preserving offline fallback for same-origin requests.
-const CACHE_NAME = 'workout-shell-v8'
+const CACHE_NAME = 'workout-shell-v9'
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg']
 const NAVIGATION_TIMEOUT_MS = 3000
 

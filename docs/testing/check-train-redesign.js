@@ -51,7 +51,21 @@ async function main() {
       caption: document.querySelector('.entry-caption').textContent,
       loggedRows: document.querySelectorAll('.logged-set').length,
       canvas: getComputedStyle(document.body).backgroundColor,
-      accent: getComputedStyle(document.querySelector('.quick-entry__save')).backgroundColor,
+      action: getComputedStyle(document.querySelector('.quick-entry__save')).backgroundColor,
+      card: cardStyle.backgroundColor,
+      tinted: [...document.querySelectorAll('body, .app-shell *')]
+        .filter((element) => !element.closest('.logged-set__state') && element.getBoundingClientRect().width > 1)
+        .flatMap((element) => {
+          const style = getComputedStyle(element)
+          return [style.color, style.backgroundColor, style.borderTopColor]
+        })
+        .filter((color) => {
+          const [red, green, blue, alpha = 1] = color.match(/[\d.]+/g).map(Number)
+          return alpha > 0 && Math.max(red, green, blue) - Math.min(red, green, blue) > 24
+        }),
+      cardInsidePage:
+        card.getBoundingClientRect().left >= document.querySelector('.page').getBoundingClientRect().left &&
+        card.getBoundingClientRect().right <= document.querySelector('.page').getBoundingClientRect().right,
       gradients: [...document.querySelectorAll('body, .app-shell, .bottom-nav, .exercise-card--active, .btn--primary')].some(
         (element) => getComputedStyle(element).backgroundImage !== 'none',
       ),
@@ -63,17 +77,25 @@ async function main() {
   })
 
   checks['workout name is the only page heading'] = metrics.headings.length === 1
-  checks['workout title is 28-32px'] = metrics.titleSize >= 28 && metrics.titleSize <= 32
-  checks['active exercise title is 18-20px'] = metrics.exerciseSize >= 18 && metrics.exerciseSize <= 20
-  checks['entry values are 30-36px'] = metrics.valueSize >= 30 && metrics.valueSize <= 36
-  checks['Log set is 48-52px and full width'] = metrics.saveHeight >= 48 && metrics.saveHeight <= 52 && metrics.saveFillsCard
+  checks['workout title is 44-52px'] = metrics.titleSize >= 44 && metrics.titleSize <= 52
+  checks['active exercise title is 22-26px'] = metrics.exerciseSize >= 22 && metrics.exerciseSize <= 26
+  checks['entry values are 44-52px'] = metrics.valueSize >= 44 && metrics.valueSize <= 52
+  checks['Log set is 56-64px and full width'] = metrics.saveHeight >= 56 && metrics.saveHeight <= 64 && metrics.saveFillsCard
   checks['numbered day chips are gone'] = metrics.dayChips === 0
   checks['one tap logs and prepares Set 2'] = metrics.caption === 'Set 2' && metrics.loggedRows === 1
-  checks['graphite canvas and orange action'] = metrics.canvas === 'rgb(16, 17, 20)' && metrics.accent === 'rgb(255, 155, 84)'
+  checks['surfaces, text, and actions are neutral gray'] = metrics.tinted.length === 0
+  checks['Log set stands out from its card'] = metrics.action !== metrics.card
+  checks['exercise card keeps its corners inside the page'] = metrics.cardInsidePage
   checks['no gradients on shell, nav, card, or primary action'] = !metrics.gradients
   checks['nav labels are sentence case without a filled block'] =
     metrics.navLabelTransform === 'none' && metrics.activeNavBackground === 'rgba(0, 0, 0, 0)'
   checks['bottom nav stays pinned to the viewport bottom'] = Math.abs(metrics.navBottom - 844) < 1
+
+  await card.locator('input[inputmode="decimal"]').fill('1102.5')
+  await card.locator('input[inputmode="numeric"]').fill('100')
+  checks['long weights and reps fit their fields'] = await card
+    .locator('.set-entry__input')
+    .evaluateAll((inputs) => inputs.every((input) => input.scrollWidth <= input.clientWidth + 1))
 
   const narrow = await open(320, 693)
   const narrowCard = narrow.locator('.exercise-card--active')
