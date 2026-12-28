@@ -1,4 +1,4 @@
-// ABOUTME: Checks the Train redesign in a real browser at 390x844 and 320x693 against its acceptance criteria.
+// ABOUTME: Checks the Train layout in a real browser on phones and a laptop.
 // ABOUTME: Fails when heading, entry, navigation, palette, or narrow-screen fit rules regress.
 async function main() {
   const baseUrl = process.argv[2] ?? 'http://127.0.0.1:5173/'
@@ -83,7 +83,9 @@ async function main() {
   checks['Log set is 56-64px and full width'] = metrics.saveHeight >= 56 && metrics.saveHeight <= 64 && metrics.saveFillsCard
   checks['numbered day chips are gone'] = metrics.dayChips === 0
   checks['one tap logs and prepares Set 2'] = metrics.caption === 'Set 2' && metrics.loggedRows === 1
-  checks['surfaces, text, and actions are neutral gray'] = metrics.tinted.length === 0
+  checks['only the lime accent breaks the neutral palette'] =
+    metrics.action === 'rgb(194, 250, 102)' &&
+    metrics.tinted.every((color) => color === metrics.action)
   checks['Log set stands out from its card'] = metrics.action !== metrics.card
   checks['exercise card keeps its corners inside the page'] = metrics.cardInsidePage
   checks['no gradients on shell, nav, card, or primary action'] = !metrics.gradients
@@ -112,9 +114,34 @@ async function main() {
       .map((element) => element.className),
   )
   checks['320px width fits entry values and logged rows'] = clipped.length === 0
+  const weight = await narrowCard.locator('input[inputmode="decimal"]').boundingBox()
+  const reps = await narrowCard.locator('input[inputmode="numeric"]').boundingBox()
+  checks['320px keeps both fields in one row'] = Math.abs(weight.y - reps.y) < 1 && weight.x < reps.x
+  await narrow.locator('.routine-menu-button').tap()
+  await narrow.getByRole('tab', { name: '4 day' }).tap()
+  await narrow.locator('.routine-option').nth(1).tap()
+  const longTitle = narrow.locator('.training-ledger__title')
+  await longTitle.filter({ hasText: 'Shoulders' }).waitFor()
+  checks['long split names fit in two lines at 320px'] = await longTitle.evaluate((title) =>
+    title.clientHeight <= 2 * parseFloat(getComputedStyle(title).lineHeight) + 1 &&
+    title.scrollWidth <= title.clientWidth + 1,
+  )
+
+  const wide = await open(1366, 768)
+  const logger = await wide.locator('.exercise-card--active').boundingBox()
+  const logButton = await wide.locator('.quick-entry__save').boundingBox()
+  checks['Log set starts fully visible on a laptop'] = logButton.y + logButton.height <= 768
+  const next = wide.locator('.exercise-card:not(.exercise-card--active) .exercise-card__title-btn').first()
+  const row = await next.boundingBox()
+  checks['desktop shows the plan alongside the logger'] =
+    row.x > logger.x + logger.width && row.y < logger.y + logger.height
+  await next.tap()
+  checks['selecting a row updates the logger in place'] =
+    (await wide.locator('.exercise-card--active .exercise-card__name').textContent()) === 'Overhead Press' &&
+    Math.abs((await wide.locator('.exercise-card--active').boundingBox()).y - logger.y) < 1
   checks['no console warnings or errors'] = problems.length === 0
 
-  console.log('METRICS', JSON.stringify(metrics))
+  console.log('METRICS', JSON.stringify({ ...metrics, tinted: [...new Set(metrics.tinted)] }))
   console.log('CLIPPED_AT_320', JSON.stringify(clipped))
   console.log('CONSOLE_PROBLEMS', JSON.stringify(problems))
   for (const [name, passed] of Object.entries(checks)) console.log(passed ? 'PASS' : 'FAIL', name)

@@ -13,7 +13,14 @@ import { readPreferences, writePreferences } from '../lib/preferences'
 import type { AppPreferences, ThemeMode, Unit } from '../types'
 import { Banner } from '../components/Banner'
 import { SegmentedControl } from '../components/SegmentedControl'
-import { DownloadIcon, FileTextIcon, UploadIcon } from '../components/icons'
+import {
+  DownloadIcon,
+  DumbbellIcon,
+  FileTextIcon,
+  InboxIcon,
+  ThemeIcon,
+  UploadIcon,
+} from '../components/icons'
 
 const appVersion = '2.0'
 
@@ -153,7 +160,9 @@ export function SettingsScreen() {
 
       <div className="settings-workspace">
         <section className="panel settings-panel">
-          <h2 className="panel__title">Appearance</h2>
+          <h2 className="panel__title">
+            <ThemeIcon /> Appearance
+          </h2>
           <div className="settings-row">
             <div className="settings-row__text">
               <span className="settings-row__label">Theme</span>
@@ -171,7 +180,9 @@ export function SettingsScreen() {
         </section>
 
         <section className="panel settings-panel">
-          <h2 className="panel__title">Logging defaults</h2>
+          <h2 className="panel__title">
+            <DumbbellIcon /> Logging defaults
+          </h2>
           <div className="settings-row">
             <div className="settings-row__text">
               <span className="settings-row__label">Default unit</span>
@@ -215,7 +226,9 @@ export function SettingsScreen() {
         open={isDataOpen}
         onToggle={(event) => setIsDataOpen(event.currentTarget.open)}
       >
-        <summary>Backup &amp; restore</summary>
+        <summary>
+          <InboxIcon /> Backup &amp; restore
+        </summary>
         {isDataOpen ? (
           <div className="stack">
             <div className="stack stack--tight">

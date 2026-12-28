@@ -1,6 +1,13 @@
 // ABOUTME: Training screen with a fast Today logging flow and a separate routine Edit flow.
 // ABOUTME: Logs sets, surfaces progression guidance and history, and keeps admin out of logging.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import {
   assignRoutineToSession,
   endSession,
@@ -45,8 +52,10 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CalendarIcon,
   CheckIcon,
   ChevronRightIcon,
+  FlagIcon,
   ListIcon,
   PlusIcon,
   TrashIcon,
@@ -436,7 +445,8 @@ export function RoutinesScreen() {
       return
     }
     const frameId = window.requestAnimationFrame(() => {
-      card.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+      card.scrollIntoView?.({ block: 'nearest', behavior: 'auto' })
       setTodayExerciseIdToReveal(null)
     })
     return () => {
@@ -933,22 +943,25 @@ export function RoutinesScreen() {
 
   return (
     <section className="page training-page">
-      <header className="training-header">
+      <header
+        className={
+          mode === 'edit' || dayTitle.length > 7
+            ? 'training-header training-header--long'
+            : 'training-header'
+        }
+      >
         {mode === 'today' ? (
           <>
             <p className="session-date">
-              {[
-                new Intl.DateTimeFormat(undefined, {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                }).format(
-                  new Date(sessionPerformedAt({ startedAt: today }, completedSets)),
-                ),
-                dayPosition,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              <CalendarIcon width={16} height={16} />
+              {new Intl.DateTimeFormat(undefined, {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+              }).format(
+                new Date(sessionPerformedAt({ startedAt: today }, completedSets)),
+              )}
+              {dayPosition && <span>{dayPosition}</span>}
             </p>
             <div className="training-header__row">
               <h1 className="training-ledger__title">{dayTitle}</h1>
@@ -996,9 +1009,15 @@ export function RoutinesScreen() {
         </div>
       ) : mode === 'today' ? (
         <div className="train-today">
-          <main className="training-ledger">
+          <main
+            className="training-ledger"
+            style={{ '--exercise-count': visibleExerciseIds.length } as CSSProperties}
+          >
+            <h2 className="plan-title">
+              Exercises <span>{visibleExerciseIds.length}</span>
+            </h2>
             <div className="exercise-list training-ledger__entries">
-              {visibleExerciseIds.map((exerciseId) => {
+              {visibleExerciseIds.map((exerciseId, index) => {
                 const exercise = exerciseMap[exerciseId]
                 if (!exercise) return null
                 const preview = historyPreviewByExercise[exerciseId]
@@ -1007,9 +1026,13 @@ export function RoutinesScreen() {
                     onError={setError}
                     key={`${trackerSessionId}.${exerciseId}`}
                     exercise={exercise}
+                    position={index + 1}
                     sessionId={trackerSessionId}
                     isExpanded={activeExerciseId === exerciseId}
-                    onToggle={() => setExpandedExerciseId(exerciseId)}
+                    onToggle={() => {
+                      setExpandedExerciseId(exerciseId)
+                      setTodayExerciseIdToReveal(exerciseId)
+                    }}
                     sets={setsByExercise[exerciseId] ?? []}
                     lastSession={preview ? (preview[0] ?? null) : undefined}
                     groupLabel={
@@ -1094,6 +1117,7 @@ export function RoutinesScreen() {
                 disabled={isWriting || finishing || isChangingPlan || !hasCompletedSets}
                 onClick={() => void handleFinishWorkout()}
               >
+                <FlagIcon width={18} height={18} />
                 {finishing ? 'Finishing...' : 'Finish workout'}
               </button>
               {hasCompletedSets ? null : (
@@ -1180,21 +1204,19 @@ export function RoutinesScreen() {
                       isCurrent ? closeRoutineMenu() : void handleChooseRoutine(routine.id)
                     }
                   >
-                    <span className="routine-option__text">
-                      <span className="routine-option__day">Day {dayNumber}</span>
-                      <span className="routine-option__name">
-                        {buildDayTitle(routine.name, index)}
-                      </span>
-                      <span className="routine-option__meta">
-                        {formatExerciseCount(routine)}
-                      </span>
-                    </span>
+                    <span className="routine-option__day">Day {dayNumber}</span>
                     {isCurrent ? (
                       <span className="routine-option__current">
                         <CheckIcon width={16} height={16} />
                         Current
                       </span>
                     ) : null}
+                    <span className="routine-option__name">
+                      {buildDayTitle(routine.name, index)}
+                    </span>
+                    <span className="routine-option__meta">
+                      {formatExerciseCount(routine)}
+                    </span>
                   </button>
                 </li>
               )

@@ -3,7 +3,7 @@
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { RoutinesScreen } from './screens/RoutinesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
-import { DumbbellIcon, SettingsIcon } from './components/icons'
+import { BrandMark, DumbbellIcon, SettingsIcon } from './components/icons'
 
 function App() {
   return (
@@ -19,6 +19,10 @@ function App() {
         </div>
 
         <nav className="bottom-nav" aria-label="Primary navigation">
+          <span className="wordmark">
+            <BrandMark />
+            Workout
+          </span>
           <NavLink to="/routines" className={navClassName}>
             <DumbbellIcon className="nav-link__icon" />
             <span className="nav-link__label">Train</span>

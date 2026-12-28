@@ -434,3 +434,10 @@
 - `.app-shell`, `.screen-area` and the nav geometry are unchanged (779.8 to 844). No Dexie change.
 - Verification: 211 tests, lint, typecheck, build exit 0; `check-train-redesign.js` 16/16 (5 of those fail on the earlier look); 14 states in both themes at 390 and 320 wide with no text under 4.5:1, no overflow and no target under 44px. Playwright Chromium only, no real iPhone.
 - Do not bring orange back.
+
+2026-12-28 (workout logger and exercise plan)
+- Sean asked for a visual overhaul. Equal gray tiles made it hard to pick out the active exercise. At 320px the fields stacked and the logger occupied 486px. On a laptop the whole workout stayed in a narrow column.
+- Before the redesign, the plan test found zero of five exercise rows. Browser checks reproduced stacked fields, the missing side-by-side plan and the desktop jump on selection. A later 320px check caught a four-line split name.
+- The logger now sits above the numbered plan on phones and alongside it on desktop. Rows show targets, history or today's progress. Both themes use bundled Barlow Condensed and Manrope, graphite, a lime action and an inline steel plate drawing. No orange, service worker or database changes.
+- Caught during review: title and plate overlap, clipped editor controls, a cropped Log set on short laptops, and selection scrolling the logger to the center. The four-day split now uses two lines at 320px. The logger is 399px tall there. At 390×844 the nav still spans y=779.8–844.
+- Verification: 212 tests, lint, typecheck, build and 21 browser checks passed. Playwright Chromium checked 15 widths from 320 to 1440, both themes, touch input, corrections, history and offline reopening. Swipe dismissal works with the known passive touchmove warning. Physical iPhone Safari and installed PWA unverified.

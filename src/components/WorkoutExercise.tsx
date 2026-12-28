@@ -11,7 +11,16 @@ import {
 import { buildProgressionSuggestion } from '../lib/progression'
 import { sessionPerformedAt } from '../lib/sessionStats'
 import { convertWeight, formatWeight } from '../lib/units'
-import { CheckIcon, ClockIcon, ChevronDownIcon, MoreIcon } from './icons'
+import { WeightPlates } from './WeightPlates'
+import {
+  CheckIcon,
+  ClockIcon,
+  ChevronRightIcon,
+  DumbbellIcon,
+  MinusIcon,
+  MoreIcon,
+  PlusIcon,
+} from './icons'
 
 // A tap this soon after a set is logged is treated as an accidental repeat.
 const REPEAT_LOG_GUARD_MS = 700
@@ -25,6 +34,7 @@ interface EntryDraft {
 interface Props {
   exercise: Exercise
   sessionId: string
+  position?: number
   isExpanded: boolean
   onToggle: () => void
   sets: SetEntry[]
@@ -533,86 +543,105 @@ export function WorkoutExercise(props: Props) {
   const blocksFinishing = pendingCorrection && (Boolean(error) || !validDraft(draft))
   const optionsId = `options-${sessionId}-${exercise.id}`
 
+  const number = String(props.position ?? 1).padStart(2, '0')
+  const { repMin, repMax } = exercise.progressionSettings
+  const repRange = repMin === repMax ? repMin : `${repMin}–${repMax}`
+  const row = (
+    <button
+      type="button"
+      className="exercise-card__title-btn exercise-row"
+      aria-current={props.isExpanded || undefined}
+      onClick={props.onToggle}
+    >
+      <span className="exercise-row__number" aria-hidden="true">
+        {number}
+      </span>
+      <span className="exercise-card__text">
+        {props.groupLabel ? (
+          <span className="exercise-card__group">{props.groupLabel}</span>
+        ) : null}
+        <span className="exercise-card__name">{exercise.name}</span>
+        {blocksFinishing ? (
+          <span className="exercise-card__summary exercise-card__blocked">
+            Correction not saved
+          </span>
+        ) : todayProgress ? (
+          <span className="exercise-card__summary exercise-card__today">
+            {work.length >= workTarget && workTarget > 0 ? (
+              <CheckIcon width={14} height={14} className="exercise-card__done" />
+            ) : null}
+            {todayProgress}
+          </span>
+        ) : lastSummary ? (
+          <span className="exercise-card__summary exercise-card__last">
+            {lastSummary}
+          </span>
+        ) : workTarget > 0 ? (
+          <span className="exercise-row__target">
+            {workTarget} {workTarget === 1 ? 'set' : 'sets'} × {repRange}{' '}
+            {repMax === 1 ? 'rep' : 'reps'}
+          </span>
+        ) : null}
+      </span>
+      {props.isExpanded ? (
+        <DumbbellIcon className="exercise-card__chevron" />
+      ) : (
+        <ChevronRightIcon className="exercise-card__chevron" />
+      )}
+    </button>
+  )
+
   if (!props.isExpanded) {
     return (
       <article
         data-exercise-id={exercise.id}
         className={`exercise-card${work.length >= workTarget ? ' exercise-card--complete' : ''}`}
       >
-        <button
-          type="button"
-          className="exercise-card__title-btn"
-          aria-expanded={false}
-          aria-controls={`entry-${exercise.id}`}
-          onClick={props.onToggle}
-        >
-          <span className="exercise-card__text">
-            {props.groupLabel ? (
-              <span className="exercise-card__group">{props.groupLabel}</span>
-            ) : null}
-            <span className="exercise-card__name">{exercise.name}</span>
-            {blocksFinishing ? (
-              <span className="exercise-card__summary exercise-card__blocked">
-                Correction not saved
-              </span>
-            ) : todayProgress ? (
-              <span className="exercise-card__summary exercise-card__today">
-                {work.length >= workTarget && workTarget > 0 ? (
-                  <CheckIcon width={14} height={14} className="exercise-card__done" />
-                ) : null}
-                {todayProgress}
-              </span>
-            ) : lastSummary ? (
-              <span className="exercise-card__summary exercise-card__last">
-                {lastSummary}
-              </span>
-            ) : null}
-          </span>
-          <ChevronDownIcon width={18} height={18} className="exercise-card__chevron" />
-        </button>
+        {row}
       </article>
     )
   }
 
-  return (
+  const logger = (
     <article
       data-exercise-id={exercise.id}
       className={`exercise-card exercise-card--active${work.length >= workTarget ? ' exercise-card--complete' : ''}`}
     >
       <div className="exercise-card__head">
-        <button
-          type="button"
-          className="exercise-card__title-btn"
-          aria-expanded
-          aria-controls={`entry-${exercise.id}`}
-          onClick={props.onToggle}
-        >
-          <span className="exercise-card__text">
-            {props.groupLabel ? (
+        <WeightPlates />
+        <div className="exercise-card__heading">
+          <div className="exercise-kicker">
+            <DumbbellIcon width={17} height={17} />
+            Exercise {number}
+            {props.groupLabel && (
               <span className="exercise-card__group">{props.groupLabel}</span>
-            ) : null}
-            <span className="exercise-card__name">{exercise.name}</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          className="btn btn--quiet btn--small exercise-history-button"
-          aria-label={`Open history for ${exercise.name}`}
-          onClick={(event) => props.onOpenHistory(event.timeStamp)}
-        >
-          <ClockIcon width={18} height={18} />
-          <span>History</span>
-        </button>
-        <button
-          type="button"
-          className="icon-btn exercise-menu-button"
-          aria-label={`Exercise options for ${exercise.name}`}
-          aria-expanded={manage}
-          aria-controls={optionsId}
-          onClick={() => setManage(!manage)}
-        >
-          <MoreIcon width={20} height={20} />
-        </button>
+            )}
+          </div>
+          <h2 tabIndex={-1} className="exercise-card__name">
+            {exercise.name}
+          </h2>
+        </div>
+        <div className="exercise-tools">
+          <button
+            type="button"
+            className="btn btn--quiet btn--small exercise-history-button"
+            aria-label={`Open history for ${exercise.name}`}
+            onClick={(event) => props.onOpenHistory(event.timeStamp)}
+          >
+            <ClockIcon width={17} height={17} />
+            History
+          </button>
+          <button
+            type="button"
+            className="icon-btn exercise-menu-button"
+            aria-label={`Exercise options for ${exercise.name}`}
+            aria-expanded={manage}
+            aria-controls={optionsId}
+            onClick={() => setManage(!manage)}
+          >
+            <MoreIcon width={20} height={20} />
+          </button>
+        </div>
       </div>
       {manage ? (
         <section
@@ -640,7 +669,7 @@ export function WorkoutExercise(props: Props) {
           </button>
         </section>
       ) : null}
-      {lastSession !== undefined ? (
+      {lastSession ? (
         <div className="previous-line">
           {previousWork?.length ? (
             <p className="previous-performance">
@@ -659,7 +688,7 @@ export function WorkoutExercise(props: Props) {
             </p>
           ) : (
             <p className="previous-performance previous-performance--none">
-              {lastSession ? summary(lastSession.sets, unit) : 'First session'}
+              {summary(lastSession.sets, unit)}
             </p>
           )}
           {!selected && !completed.length && previousWork?.length ? (
@@ -727,6 +756,11 @@ export function WorkoutExercise(props: Props) {
               ? `Editing set ${selectedIndex + 1}`
               : `Set ${completed.length + 1}`}
           </h3>
+          {lastSession === null && !status ? (
+            <span className="previous-performance previous-performance--none">
+              First session
+            </span>
+          ) : null}
           <span className="save-state" role="status">
             {status}
           </span>
@@ -739,6 +773,7 @@ export function WorkoutExercise(props: Props) {
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              placeholder="0"
               aria-label={`${exercise.name} weight`}
               aria-invalid={Boolean(error) || undefined}
               value={draft.weight}
@@ -758,7 +793,7 @@ export function WorkoutExercise(props: Props) {
                 disabled={!canAdjustReps || Number(draft.reps) <= 0}
                 onClick={() => adjustReps(-1)}
               >
-                −1
+                <MinusIcon />
               </button>
               <input
                 id={`reps-${sessionId}-${exercise.id}`}
@@ -766,6 +801,7 @@ export function WorkoutExercise(props: Props) {
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
+                placeholder="0"
                 aria-label={`${exercise.name} reps`}
                 aria-invalid={Boolean(error) || undefined}
                 value={draft.reps}
@@ -782,7 +818,7 @@ export function WorkoutExercise(props: Props) {
                 disabled={!canAdjustReps || Number(draft.reps) >= Number.MAX_SAFE_INTEGER}
                 onClick={() => adjustReps(1)}
               >
-                +1
+                <PlusIcon />
               </button>
             </div>
           </div>
@@ -818,6 +854,7 @@ export function WorkoutExercise(props: Props) {
             aria-disabled={busy || justLogged || undefined}
             onClick={() => void complete()}
           >
+            <CheckIcon width={23} height={23} strokeWidth={2.5} />
             Log set
           </button>
         )}
@@ -846,5 +883,12 @@ export function WorkoutExercise(props: Props) {
         ) : null}
       </div>
     </article>
+  )
+
+  return (
+    <>
+      {logger}
+      {row}
+    </>
   )
 }

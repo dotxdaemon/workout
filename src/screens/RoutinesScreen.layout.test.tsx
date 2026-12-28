@@ -102,6 +102,28 @@ describe('RoutinesScreen behavior', () => {
     await harness.cleanup()
   })
 
+  it('keeps the plan in order and marks the exercise being logged when switching', async () => {
+    const harness = await renderScreen()
+    const rows = () =>
+      Array.from(harness.host.querySelectorAll<HTMLButtonElement>('.exercise-row'))
+    const names = () =>
+      rows().map((row) => row.querySelector('.exercise-card__name')?.textContent)
+    const plan = names()
+    expect(plan).toHaveLength(5)
+    expect(rows()[0].getAttribute('aria-current')).toBe('true')
+    expect(rows()[1].textContent).toContain('3 sets × 6–10 reps')
+    await click(rows()[1])
+    expect(names()).toEqual(plan)
+    expect(rows().filter((row) => row.hasAttribute('aria-current'))).toEqual([rows()[1]])
+    expect(harness.host.querySelector('.exercise-card--active h2')?.textContent).toBe(
+      plan[1],
+    )
+    await logSet(harness.host.querySelector('.exercise-card--active')!, '55', '8')
+    expect(rows()[1].textContent).toContain('1 of 3 sets today')
+    expect(rows()[1].textContent).not.toContain('6–10 reps')
+    await harness.cleanup()
+  })
+
   it('shows today progress on collapsed rows and no placeholder without history', async () => {
     const harness = await renderScreen()
     const cards = Array.from(harness.host.querySelectorAll<HTMLElement>('.exercise-card'))

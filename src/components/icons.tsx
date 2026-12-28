@@ -20,10 +20,48 @@ function base(props: IconProps): IconProps {
   }
 }
 
+export function BrandMark(props: IconProps) {
+  return (
+    <svg {...base(props)} viewBox="0 0 38 28" fill="currentColor" stroke="none">
+      <path d="M0 24 8 4h7L7 24zm10 4L21 0h7L17 28zm13-4 8-20h7l-8 20z" />
+    </svg>
+  )
+}
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M7.5 3v4m9-4v4M3 10h18" />
+    </svg>
+  )
+}
+
+export function ThemeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function FlagIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0" />
+    </svg>
+  )
+}
+
 export function DumbbellIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M8 6v12M4.75 8.75v6.5M16 6v12M19.25 8.75v6.5M1.75 12h20.5" />
+      <g transform="rotate(-40 12 12)">
+        <rect x="4" y="5.5" width="4" height="13" rx="1.5" />
+        <rect x="16" y="5.5" width="4" height="13" rx="1.5" />
+        <path d="M1.5 9v6M22.5 9v6M8 12h8" />
+      </g>
     </svg>
   )
 }
