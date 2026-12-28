@@ -66,7 +66,9 @@ describe('ExerciseHistory', () => {
     const earlierWork = { ...recordedSet, id: 'earlier-work', index: 1, weight: 95 }
     await render([recordedSet, warmup, earlierWork])
 
-    expect(host.querySelector('time')?.getAttribute('datetime')).toBe(session.startedAt)
+    expect(host.querySelector('time')?.getAttribute('datetime')).toBe(
+      recordedSet.completedAt,
+    )
     const rows = Array.from(host.querySelectorAll('[data-history-set]'))
     expect(rows.map((row) => row.getAttribute('data-history-set'))).toEqual([
       'warmup',

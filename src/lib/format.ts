@@ -12,10 +12,6 @@ export function formatDateTime(value: string | undefined): string {
   }).format(date)
 }
 
-export function formatNumber(value: number): string {
-  return Number.isInteger(value) ? value.toString() : value.toFixed(1)
-}
-
 export function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
   const remaining = seconds % 60

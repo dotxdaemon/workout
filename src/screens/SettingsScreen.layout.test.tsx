@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readPreferences } from '../lib/preferences'
+import { applyTheme, readPreferences } from '../lib/preferences'
 import { SettingsScreen } from './SettingsScreen'
 
 describe('Settings screen layout', () => {
@@ -149,6 +149,54 @@ describe('Settings screen layout', () => {
       await act(async () => {
         root.unmount()
       })
+    }
+  })
+
+  it('accepts a weight increment typed one character at a time', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => {
+      root.render(<SettingsScreen />)
+    })
+    const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!
+    const type = async (value: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+          input,
+          value,
+        )
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    await type('')
+    expect(input.value).toBe('')
+    expect(readPreferences().defaultWeightIncrement).toBe(5)
+    await type('0')
+    expect(input.value).toBe('0')
+    await type('0.5')
+    expect(input.value).toBe('0.5')
+    expect(readPreferences().defaultWeightIncrement).toBe(0.5)
+    await type('')
+    await act(async () => {
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    expect(input.value).toBe('0.5')
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('keeps the browser bar color in step with the chosen theme', () => {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    document.head.append(meta)
+    try {
+      applyTheme('light')
+      expect(meta.content).toBe('#f4f4f2')
+      applyTheme('dark')
+      expect(meta.content).toBe('#101114')
+    } finally {
+      meta.remove()
     }
   })
 })

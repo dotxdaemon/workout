@@ -23,7 +23,7 @@ function base(props: IconProps): IconProps {
 export function DumbbellIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" />
+      <path d="M8 6v12M4.75 8.75v6.5M16 6v12M19.25 8.75v6.5M1.75 12h20.5" />
     </svg>
   )
 }
@@ -128,19 +128,6 @@ export function ArrowDownIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
       <path d="M12 5v14M6 13l6 6 6-6" />
-    </svg>
-  )
-}
-
-export function GripIcon(props: IconProps) {
-  return (
-    <svg {...base(props)} strokeWidth={2}>
-      <circle cx="9" cy="6" r="0.6" />
-      <circle cx="15" cy="6" r="0.6" />
-      <circle cx="9" cy="12" r="0.6" />
-      <circle cx="15" cy="12" r="0.6" />
-      <circle cx="9" cy="18" r="0.6" />
-      <circle cx="15" cy="18" r="0.6" />
     </svg>
   )
 }

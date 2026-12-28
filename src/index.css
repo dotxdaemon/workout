@@ -717,8 +717,9 @@ select {
 }
 
 .exercise-card--active .exercise-card__name {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.25;
 }
 
@@ -746,6 +747,11 @@ select {
   color: var(--text-secondary);
 }
 
+.exercise-card__blocked {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .exercise-card__done {
   flex: 0 0 auto;
   color: var(--success);
@@ -757,6 +763,8 @@ select {
 
 .exercise-history-button {
   flex: 0 0 auto;
+  padding: 0 var(--space-2);
+  gap: 6px;
 }
 
 .exercise-menu-button[aria-expanded='true'] {
@@ -780,12 +788,15 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-.previous-performance__label {
+.previous-performance__value {
+  margin-left: 6px;
   font-weight: 600;
+  color: var(--text-primary);
 }
 
-.previous-performance__value {
-  color: var(--text-primary);
+/* The 44px target overlaps the line instead of stretching it */
+.previous-line .text-action {
+  margin: -12px calc(-1 * var(--space-1));
 }
 
 /* ---------- Logged sets ---------- */
@@ -799,7 +810,8 @@ select {
 .logged-set {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto auto;
-  align-items: center;
+  align-items: baseline;
+  align-content: center;
   gap: var(--space-2);
   min-height: 48px;
   border-bottom: 1px solid var(--divider);
@@ -813,7 +825,8 @@ select {
 
 .logged-set--selected {
   box-shadow: inset 3px 0 0 var(--accent);
-  padding-left: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
   background: var(--surface-raised);
 }
 
@@ -833,10 +846,14 @@ select {
 
 .logged-set__state {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-1);
   font-size: 14px;
   color: var(--text-secondary);
+}
+
+.logged-set__state svg {
+  align-self: center;
 }
 
 .logged-set__edit {
@@ -1247,6 +1264,8 @@ select {
   min-height: 44px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  list-style: none;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -1308,6 +1327,10 @@ select {
 .edit-mode > .panel {
   padding: var(--space-4) 0;
   border-bottom: 1px solid var(--divider);
+}
+
+.edit-mode > .panel:last-child {
+  border-bottom: 0;
 }
 
 .split-row {
@@ -1408,38 +1431,39 @@ select {
   cursor: pointer;
 }
 
-.sticky-actions {
+.routine-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .edit-exercise-list {
   display: grid;
+  border-top: 1px solid var(--divider);
+}
+
+.edit-exercise-list:empty {
+  display: none;
 }
 
 .edit-exercise {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-2) 0;
+  padding: 10px 0 0;
   border-bottom: 1px solid var(--divider);
 }
 
 .edit-exercise__head {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .edit-exercise__title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: grid;
+  justify-items: start;
   min-width: 0;
-}
-
-.edit-exercise__handle {
-  flex: 0 0 auto;
-  color: var(--text-secondary);
 }
 
 .edit-exercise__name {
@@ -1451,18 +1475,23 @@ select {
 .edit-exercise__actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-1);
 }
 
-.edit-exercise__actions .link-btn {
-  margin-right: auto;
+/* Glyphs, not their touch targets, line up with the content edges */
+.edit-exercise__title .link-btn {
+  margin-left: calc(-1 * var(--space-1));
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.edit-exercise__actions .icon-btn--danger {
+  margin-right: -13px;
 }
 
 .edit-exercise__advanced {
   display: grid;
   gap: var(--space-3);
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--space-4);
 }
 
 .edit-exercise__advanced input,
@@ -1538,11 +1567,13 @@ select {
   cursor: pointer;
 }
 
-.details > summary::-webkit-details-marker {
+.details > summary::-webkit-details-marker,
+.history-estimates > summary::-webkit-details-marker {
   display: none;
 }
 
-.details > summary::after {
+.details > summary::after,
+.history-estimates > summary::after {
   content: '';
   width: 8px;
   height: 8px;
@@ -1553,7 +1584,8 @@ select {
   transition: transform 0.15s ease;
 }
 
-.details[open] > summary::after {
+.details[open] > summary::after,
+.history-estimates[open] > summary::after {
   transform: rotate(-135deg);
 }
 

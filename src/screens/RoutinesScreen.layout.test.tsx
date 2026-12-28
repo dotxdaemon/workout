@@ -2,6 +2,7 @@
 // ABOUTME: Guards rename isolation, scroll resets, history sheet lifecycle, and progression surfacing.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, listExercises } from '../lib/db'
 import { RoutinesScreen } from './RoutinesScreen'
@@ -493,7 +494,9 @@ describe('RoutinesScreen behavior', () => {
     const rows = Array.from(document.body.querySelectorAll('.history-row'))
     expect(rows[0].textContent).toContain('190 lb × 5 reps')
     expect(rows[1].textContent).toContain('185 lb × 5 reps')
-    expect(rows[0].querySelector('time')?.getAttribute('datetime')).toBe(daysAgoIso(7, 9))
+    expect(rows[0].querySelector('time')?.getAttribute('datetime')).toBe(
+      daysAgoIso(7, 10),
+    )
 
     await harness.cleanup()
   })
@@ -1214,6 +1217,353 @@ describe('RoutinesScreen behavior', () => {
 
     await harness.cleanup()
   })
+
+  it('starts a routine from the other split through the routines menu', async () => {
+    const harness = await renderScreen()
+    await click(getButtonByText(harness.host, 'Routines'), { timeStamp: 0 })
+    await click(getButtonByText(getDialog(), '4 day'))
+    await click(getButtonByAriaLabelPrefix(getDialog(), 'Day 2: Day 2'))
+    await waitFor(
+      () => dayTitle(harness.host) === 'Shoulders · Legs · Triceps 1',
+      'The 4-day routine did not start.',
+    )
+    expect(harness.host.querySelector('.session-date')?.textContent).toContain('Day 2 of 4')
+    expect(findExerciseCardByTitle(harness.host, 'Leg Press')).not.toBeNull()
+    await harness.cleanup()
+    const reopened = await renderScreen()
+    expect(dayTitle(reopened.host)).toBe('Shoulders · Legs · Triceps 1')
+    await reopened.cleanup()
+  })
+
+  it('dates a workout by when its sets were done, not when its session was opened', async () => {
+    await db.sessions.put({ id: 'waiting', startedAt: '2020-01-02T12:00:00.000Z' })
+    const today = shortDate(new Date())
+    const harness = await renderScreen()
+    expect(harness.host.querySelector('.session-date')?.textContent).toContain(today)
+    await logSet(harness.host.querySelector('.exercise-card')!, '100', '8')
+    await click(getButtonByText(harness.host, 'Finish workout'))
+    await waitFor(
+      () => Boolean(harness.host.querySelector('.previous-performance__value')),
+      'Finished workout did not become the last performance.',
+    )
+    expect(harness.host.querySelector('.previous-performance')?.textContent).toContain(today)
+    await harness.cleanup()
+  })
+
+  it('applies saved routine edits to the workout while nothing is logged', async () => {
+    const harness = await renderScreen()
+    await openEditMode(harness.host)
+    await click(getButtonByAriaLabelPrefix(harness.host, 'Remove Lateral Raise'))
+    await setInputValue(getAddExerciseInput(harness.host), 'Back Squat')
+    await click(getButtonByText(harness.host, 'Add'))
+    await click(getButtonByText(harness.host, 'Save routine'))
+    await waitFor(
+      () => Boolean(findExerciseCardByTitle(harness.host, 'Back Squat')),
+      'The saved exercise is missing from the unstarted workout.',
+    )
+    expect(findExerciseCardByTitle(harness.host, 'Lateral Raise')).toBeNull()
+    expect(harness.host.textContent).not.toContain('Added today')
+    await harness.cleanup()
+  })
+
+  it('keeps the current workout after deleting another routine', async () => {
+    const harness = await renderScreen()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    try {
+      await openEditMode(harness.host)
+      await click(getButtonByTextIncludes(harness.host.querySelector('.day-picker')!, 'Pull')!)
+      await click(getButtonByText(harness.host, 'Delete routine'))
+      await waitFor(
+        () => Boolean(harness.host.querySelector('.train-today')),
+        'Deleting did not return to the workout.',
+      )
+      expect(dayTitle(harness.host)).toBe('Push')
+      expect(harness.host.textContent).not.toContain('Added today')
+    } finally {
+      confirmSpy.mockRestore()
+      await harness.cleanup()
+    }
+  })
+
+  it('moves to the next routine and keeps logged work when the current routine is deleted', async () => {
+    const harness = await renderScreen()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    try {
+      await logSet(harness.host.querySelector('.exercise-card')!, '100', '8')
+      await openEditMode(harness.host)
+      await click(getButtonByText(harness.host, 'Delete routine'))
+      await waitFor(
+        () => dayTitle(harness.host) === 'Pull',
+        'The next routine did not become current.',
+      )
+      expect(findExerciseCardByTitle(harness.host, 'Barbell Row')).not.toBeNull()
+      expect(findExerciseCardByTitle(harness.host, 'Barbell Bench Press')).not.toBeNull()
+      expect(findExerciseCardByTitle(harness.host, 'Overhead Press')).toBeNull()
+      await harness.cleanup()
+      const reopened = await renderScreen()
+      expect(dayTitle(reopened.host)).toBe('Pull')
+      expect(findExerciseCardByTitle(reopened.host, 'Barbell Row')).not.toBeNull()
+      await reopened.cleanup()
+    } finally {
+      confirmSpy.mockRestore()
+    }
+  })
+
+  it('keeps exercises with logged sets visible when the routine changes', async () => {
+    const harness = await renderScreen()
+    await logSet(harness.host.querySelector('.exercise-card')!, '100', '8')
+    await click(getButtonByText(harness.host, 'Routines'), { timeStamp: 0 })
+    await click(getButtonByAriaLabelPrefix(getDialog(), 'Day 2'))
+    await waitFor(() => dayTitle(harness.host) === 'Pull', 'The routine did not change.')
+    expect(findExerciseCardByTitle(harness.host, 'Barbell Bench Press')?.textContent).toContain(
+      '1 of 3 sets today',
+    )
+    expect(findExerciseCardByTitle(harness.host, 'Overhead Press')).toBeNull()
+    await harness.cleanup()
+  })
+
+  it('asks before unsaved routine edits are discarded', async () => {
+    const harness = await renderScreen()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+      await openEditMode(harness.host)
+      const picker = harness.host.querySelector('.day-picker')!
+      await click(getButtonByTextIncludes(picker, 'Pull')!)
+      await click(getButtonByTextIncludes(picker, 'Push')!)
+      expect(confirmSpy).not.toHaveBeenCalled()
+      await click(getButtonByAriaLabelPrefix(harness.host, 'Remove Lateral Raise'))
+      await click(getButtonByTextIncludes(picker, 'Pull')!)
+      await click(getButtonByText(harness.host, '4 day'))
+      await click(getButtonByText(harness.host, 'Create routine'))
+      expect(confirmSpy).toHaveBeenCalledTimes(3)
+      expect(harness.host.querySelectorAll('.edit-exercise')).toHaveLength(4)
+      expect(picker.querySelectorAll('.day-row')).toHaveLength(3)
+      confirmSpy.mockReturnValue(true)
+      await click(getButtonByTextIncludes(picker, 'Pull')!)
+      expect(findEditRowByTitle(harness.host, 'Barbell Row')).not.toBeNull()
+    } finally {
+      confirmSpy.mockRestore()
+      await harness.cleanup()
+    }
+  })
+
+  it('numbers every day in the routine list and counts one exercise in the singular', async () => {
+    const harness = await renderScreen()
+    await openEditMode(harness.host)
+    await click(getButtonByTextIncludes(harness.host.querySelector('.day-picker')!, 'Legs')!)
+    const badges = () =>
+      Array.from(harness.host.querySelectorAll('.day-row__badge')).map((badge) =>
+        badge.textContent?.trim(),
+      )
+    expect(badges()).toEqual(['1', '2', '3'])
+    for (const name of ['Back Squat', 'Romanian Deadlift', 'Leg Press', 'Leg Curl'])
+      await click(getButtonByAriaLabelPrefix(harness.host, `Remove ${name}`))
+    await click(getButtonByText(harness.host, 'Save routine'))
+    await waitFor(
+      () => Boolean(harness.host.querySelector('.train-today')),
+      'Saving did not return to the workout.',
+    )
+    await click(getButtonByText(harness.host, 'Routines'), { timeStamp: 0 })
+    await waitFor(
+      () =>
+        getDialog().querySelectorAll('.routine-option__meta')[2].textContent ===
+        '1 exercise',
+      'The saved routine did not count one exercise in the singular.',
+    )
+    await harness.cleanup()
+  })
+
+  it('reopens the saved routine after its unsaved edits were discarded', async () => {
+    const harness = await renderScreen()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const nameInput = () =>
+      harness.host.querySelector<HTMLInputElement>('.panel label input')!
+    try {
+      await openEditMode(harness.host)
+      await click(getButtonByTextIncludes(harness.host.querySelector('.day-picker')!, 'Pull')!)
+      const savedName = nameInput().value
+      await setInputValue(nameInput(), 'Discarded name')
+      await click(getButtonByText(harness.host, 'Done'))
+      expect(confirmSpy).toHaveBeenCalledTimes(1)
+      await click(getButtonByText(harness.host, 'Routines'), { timeStamp: 0 })
+      await click(getButtonByTextIncludes(getDialog(), 'Pull')!)
+      await waitFor(() => dayTitle(harness.host) === 'Pull', 'Pull was not chosen.')
+      await openEditMode(harness.host)
+      expect(nameInput().value).toBe(savedName)
+    } finally {
+      confirmSpy.mockRestore()
+      await harness.cleanup()
+    }
+  })
+
+  it('scrolls to the reason when the last routine cannot be deleted', async () => {
+    const harness = await renderScreen()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const scrollCalls: number[] = []
+    try {
+      for (const nextRoutine of ['Pull', 'Legs']) {
+        await openEditMode(harness.host)
+        await click(getButtonByText(harness.host, 'Delete routine'))
+        await waitFor(
+          () => dayTitle(harness.host) === nextRoutine,
+          'The next routine did not become current.',
+        )
+      }
+      await openEditMode(harness.host)
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      })
+      harness.host.scrollTo = ((options: ScrollToOptions) =>
+        scrollCalls.push(options.top ?? 0)) as typeof harness.host.scrollTo
+      await click(getButtonByText(harness.host, 'Delete routine'))
+      expect(harness.host.querySelector('.banner--error')?.textContent).toContain(
+        'Keep at least one routine in this split.',
+      )
+      expect(scrollCalls).toEqual([0])
+    } finally {
+      confirmSpy.mockRestore()
+      await harness.cleanup()
+    }
+  })
+
+  it('treats the opening routine as the workout while its plan is still being stored', async () => {
+    const sessionWrites = holdSessionWrites()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+      const harness = await renderScreen()
+      await openEditMode(harness.host)
+      await click(getButtonByAriaLabelPrefix(harness.host, 'Remove Lateral Raise'))
+      await click(getButtonByText(harness.host, 'Done'))
+      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(harness.host.querySelector('.train-today')).not.toBeNull()
+      await openEditMode(harness.host)
+      const picker = harness.host.querySelector('.day-picker')!
+      confirmSpy.mockReturnValue(true)
+      await click(getButtonByTextIncludes(picker, 'Pull')!)
+      await click(getButtonByTextIncludes(picker, 'Push')!)
+      await click(getButtonByAriaLabelPrefix(harness.host, 'Remove Lateral Raise'))
+      await click(getButtonByText(harness.host, 'Save routine'))
+      await sessionWrites.release()
+      await waitFor(
+        () =>
+          Boolean(harness.host.querySelector('.train-today')) &&
+          findExerciseCardByTitle(harness.host, 'Lateral Raise') === null,
+        'The saved edits did not reach the unstarted workout.',
+      )
+      await harness.cleanup()
+    } finally {
+      await sessionWrites.release()
+      confirmSpy.mockRestore()
+    }
+  })
+
+  it('keeps the opening routine as the workout when another is opened in the editor before it is stored', async () => {
+    const sessionWrites = holdSessionWrites()
+    try {
+      const harness = await renderScreen()
+      await openEditMode(harness.host)
+      await click(getButtonByTextIncludes(harness.host.querySelector('.day-picker')!, 'Pull')!)
+      await click(getButtonByText(harness.host, 'Done'))
+      expect(dayTitle(harness.host)).toBe('Push')
+      await sessionWrites.release()
+      await waitForAsync(
+        async () => Boolean((await db.sessions.toArray())[0].exerciseIds),
+        'The workout plan was not stored.',
+      )
+      const push = (await db.routines.toArray()).find((routine) => routine.name === 'Push')!
+      const [session] = await db.sessions.toArray()
+      expect(session.routineId).toBe(push.id)
+      expect(session.exerciseIds).toEqual(push.exerciseIds)
+      await harness.cleanup()
+    } finally {
+      await sessionWrites.release()
+    }
+  })
+
+  it('drops routine-editing messages when returning to the workout', async () => {
+    const harness = await renderScreen()
+    await openEditMode(harness.host)
+    await setInputValue(getAddExerciseInput(harness.host), 'Back Squat')
+    await click(getButtonByText(harness.host, 'Add'))
+    await waitFor(
+      () => Boolean(harness.host.querySelector('.banner')),
+      'Adding the exercise did not report a result.',
+    )
+    await click(getButtonByText(harness.host, 'Done'))
+    expect(harness.host.querySelector('.train-today')).not.toBeNull()
+    expect(harness.host.querySelector('.banner')).toBeNull()
+    await harness.cleanup()
+  })
+
+  it('shows the finish confirmation and drops it once the next workout begins', async () => {
+    const harness = await renderScreen()
+    const scrollCalls: number[] = []
+    harness.host.scrollTo = ((options: ScrollToOptions) =>
+      scrollCalls.push(options.top ?? 0)) as typeof harness.host.scrollTo
+    await logSet(harness.host.querySelector('.exercise-card')!, '100', '8')
+    scrollCalls.length = 0
+    await click(getButtonByText(harness.host, 'Finish workout'))
+    await waitFor(
+      () => harness.host.querySelector('.banner')?.textContent?.includes('Workout finished') === true,
+      'Finish confirmation did not appear.',
+    )
+    expect(scrollCalls).toEqual([0])
+    await logSet(harness.host.querySelector('.exercise-card')!, '105', '8')
+    expect(harness.host.querySelector('.banner')).toBeNull()
+    await harness.cleanup()
+  })
+
+  it('returns from routine editing while a set correction is still invalid', async () => {
+    const harness = await renderScreen()
+    const card = harness.host.querySelector<HTMLElement>('.exercise-card')!
+    await logSet(card, '100', '8')
+    await click(card.querySelector<HTMLElement>('.logged-set__edit')!)
+    await setInputValue(card.querySelector('input[inputmode="decimal"]')!, '')
+    await openEditMode(harness.host)
+    await click(getButtonByText(harness.host, 'Done'))
+    expect(harness.host.querySelector('.train-today')).not.toBeNull()
+    await waitFor(
+      () => harness.host.textContent?.includes('Correction not saved') === true,
+      'The pending correction was not shown again.',
+    )
+    expect(getButtonByText(harness.host, 'Finish workout').disabled).toBe(true)
+    await harness.cleanup()
+  })
+
+  it('keeps a quarter-step weight increment through an untouched routine save', async () => {
+    const harness = await renderScreen()
+    const press = (await readExercises()).find((item) => item.name === 'Barbell Bench Press')!
+    await harness.cleanup()
+    await db.exercises.update(press.id, {
+      progressionSettings: { ...press.progressionSettings, weightIncrement: 1.25 },
+    })
+    const reopened = await renderScreen()
+    await openEditMode(reopened.host)
+    await click(getButtonByText(reopened.host, 'Save routine'))
+    await waitFor(
+      () => Boolean(reopened.host.querySelector('.train-today')),
+      'Saving did not return to the workout.',
+    )
+    const saved = (await readExercises()).find((item) => item.id === press.id)!
+    expect(saved.progressionSettings.weightIncrement).toBe(1.25)
+    await reopened.cleanup()
+  })
+
+  it('places the routine list before the actions that save or delete it', async () => {
+    const harness = await renderScreen()
+    await openEditMode(harness.host)
+    const list = harness.host.querySelector('.edit-exercise-list')!
+    const follows = (first: Element, second: Element) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const add = getAddExerciseInput(harness.host)
+    const save = getButtonByText(harness.host, 'Save routine')
+    const remove = getButtonByText(harness.host, 'Delete routine')
+    expect(follows(list, add)).toBe(true)
+    expect(follows(add, save)).toBe(true)
+    expect(follows(save, remove)).toBe(true)
+    expect(harness.host.querySelector('.edit-exercise__handle')).toBeNull()
+    await harness.cleanup()
+  })
 })
 
 async function renderScreen(options?: {
@@ -1288,10 +1638,49 @@ async function logSet(card: HTMLElement, weight: string, reps: string): Promise<
   )
 }
 
+function holdSessionWrites(): { release: () => Promise<void> } {
+  let open: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => {
+    open = resolve
+  })
+  let held: PromiseLike<unknown> = Promise.resolve()
+  const hold = () => {
+    held = Dexie.ignoreTransaction(() =>
+      db.transaction('rw', db.sessions, () => Dexie.waitFor(gate)),
+    )
+  }
+  db.sessions.hook('creating', hold)
+  return {
+    release: async () => {
+      open()
+      await act(async () => {
+        await held
+      })
+      db.sessions.hook('creating').unsubscribe(hold)
+    },
+  }
+}
+
 async function openEditMode(host: HTMLElement): Promise<void> {
   await click(getButtonByText(host, 'Routines'), { timeStamp: 0 })
   await click(getButtonByText(document.body, 'Edit routines'))
   await waitFor(() => Boolean(host.querySelector('.edit-mode')), 'Edit mode did not open.')
+}
+
+function getDialog(): HTMLElement {
+  return document.body.querySelector<HTMLElement>('[role="dialog"]')!
+}
+
+function dayTitle(host: HTMLElement): string | null | undefined {
+  return host.querySelector('.training-ledger__title')?.textContent
+}
+
+function shortDate(date: Date): string {
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date)
+}
+
+function getAddExerciseInput(host: HTMLElement): HTMLInputElement {
+  return host.querySelector<HTMLInputElement>('input[aria-label="Add exercise"]')!
 }
 
 async function click(

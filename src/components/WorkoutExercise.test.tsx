@@ -67,12 +67,13 @@ describe('WorkoutExercise saving', () => {
     sets: SetEntry[] = [completedSet],
     previous = false,
     expanded = true,
+    shown: Exercise = exercise,
   ): Promise<void> {
     function Harness() {
       const [entries, setEntries] = useState(sets)
       return (
         <WorkoutExercise
-          exercise={exercise}
+          exercise={shown}
           sessionId="session"
           isExpanded={expanded}
           onToggle={() => undefined}
@@ -209,7 +210,7 @@ describe('WorkoutExercise saving', () => {
     root = undefined
     await render([], true)
     const previous = host.querySelector('.previous-performance')?.textContent ?? ''
-    expect(previous).toContain('Sep 21')
+    expect(previous).toContain('Sep 22')
     expect(previous).toContain('100 lb')
   })
 
@@ -536,6 +537,157 @@ describe('WorkoutExercise saving', () => {
     await waitUntil(async () => busy.at(-1) === false)
     expect((await db.setEntries.get(completedSet.id))?.reps).toBe(10)
     expect(busy.filter((value) => !value)).toHaveLength(1)
+  })
+
+  it('prefills the next set from a corrected weight instead of the mistyped one', async () => {
+    await db.setEntries.clear()
+    await render([])
+    await change(weight(), '1850')
+    await change(reps(), '8')
+    await click(button('Log set'))
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 2')
+    await selectCompleted()
+    await change(weight(), '185')
+    await waitUntil(async () => (await db.setEntries.toArray())[0].weight === 185)
+    await waitUntil(async () => busy.at(-1) === false)
+    await click(button('Done editing'))
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 2')
+    expect(weight().value).toBe('185')
+  })
+
+  it('prefills the next set after reloading while a logged set is open for editing', async () => {
+    await db.setEntries.clear()
+    await render([])
+    await change(weight(), '200')
+    await change(reps(), '6')
+    await click(button('Log set'))
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 2')
+    await selectCompleted()
+    const recorded = await db.setEntries.toArray()
+    await act(async () => root!.unmount())
+    root = undefined
+    await render(recorded)
+    expect(host.querySelector('.entry-caption')?.textContent).toBe('Set 2')
+    expect(weight().value).toBe('200')
+    expect(reps().value).toBe('6')
+  })
+
+  it('clears the next-set draft when the only logged set is deleted', async () => {
+    await db.setEntries.clear()
+    await render([])
+    await change(weight(), '1850')
+    await change(reps(), '8')
+    await click(button('Log set'))
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 2')
+    await selectCompleted()
+    await click(button('Delete set'))
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 1')
+    expect(await db.setEntries.count()).toBe(0)
+    expect(weight().value).toBe('')
+    expect(reps().value).toBe('')
+  })
+
+  it('restores unfinished drafts in the unit the exercise now uses', async () => {
+    const kgExercise: Exercise = {
+      ...exercise,
+      unitDefault: 'kg',
+      progressionSettings: { ...exercise.progressionSettings, unit: 'kg' },
+    }
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ id: 'draft', weight: '100', reps: '8', unit: 'lb' }),
+    )
+    await render([], false, true, kgExercise)
+    expect(host.textContent).toContain('Weight (kg)')
+    expect(weight().value).toBe('45.36')
+    await act(async () => root!.unmount())
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ id: 'draft', weight: '', reps: '8', unit: 'lb' }),
+    )
+    await render([], false, true, kgExercise)
+    expect(host.textContent).toContain('Weight (kg)')
+    expect(weight().value).toBe('')
+    await act(async () => root!.unmount())
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ id: completedSet.id, weight: '105', reps: '8', unit: 'lb' }),
+    )
+    await render([completedSet], false, true, kgExercise)
+    expect(host.textContent).toContain('Weight (lb)')
+    await waitUntil(async () => (await db.setEntries.get(completedSet.id))?.weight === 105)
+    expect((await db.setEntries.get(completedSet.id))?.unit).toBe('lb')
+  })
+
+  it('saves a pending correction and leaves editing with one Done editing tap', async () => {
+    await render()
+    await selectCompleted()
+    await change(reps(), '9')
+    expect(button('Done editing').disabled).toBe(false)
+    await act(async () => {
+      reps().dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      button('Done editing').click()
+    })
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 2')
+    expect((await db.setEntries.get(completedSet.id))?.reps).toBe(9)
+    expect(reps().value).toBe('9')
+    expect(busy.at(-1)).toBe(false)
+  })
+
+  it('keeps saving corrections after one is typed back to its recorded value', async () => {
+    await render()
+    await selectCompleted()
+    await change(reps(), '9')
+    await change(reps(), '8')
+    await act(async () =>
+      reps().dispatchEvent(new FocusEvent('focusout', { bubbles: true })),
+    )
+    expect(busy.at(-1)).toBe(false)
+    await change(reps(), '10')
+    await click(button('Done editing'))
+    await waitUntil(async () => host.querySelector('.entry-caption')?.textContent === 'Set 2')
+    expect((await db.setEntries.get(completedSet.id))?.reps).toBe(10)
+  })
+
+  it('stays on the set when Done editing cannot save its correction', async () => {
+    await render()
+    await selectCompleted()
+    await db.setEntries.delete(completedSet.id)
+    await change(reps(), '9')
+    await click(button('Done editing'))
+    await waitUntil(async () => host.querySelector('[role="alert"]') !== null)
+    expect(host.querySelector('.entry-caption')?.textContent).toBe('Editing set 1')
+    expect(reps().value).toBe('9')
+    expect(busy.at(-1)).toBe(true)
+    await change(reps(), '')
+    expect(button('Done editing').disabled).toBe(true)
+  })
+
+  it('keeps the correction and Use last controls laid out so the page does not jump', async () => {
+    await render()
+    await selectCompleted()
+    expect(button('Cancel correction').disabled).toBe(true)
+    await change(reps(), '9')
+    expect(button('Cancel correction').disabled).toBe(false)
+    await click(button('Cancel correction'))
+    await act(async () => root!.unmount())
+    await db.setEntries.clear()
+    await render([], true)
+    expect(button('Use last').style.visibility).toBe('')
+    await change(weight(), '1')
+    expect(button('Use last').style.visibility).toBe('hidden')
+  })
+
+  it('names an unsaved correction on the collapsed row that blocks finishing', async () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ id: completedSet.id, weight: '', reps: '8', unit: 'lb' }),
+    )
+    await render([completedSet], false, false)
+    expect(busy.at(-1)).toBe(true)
+    expect(host.querySelector('.exercise-card__summary')?.textContent).toBe(
+      'Correction not saved',
+    )
   })
 })
 

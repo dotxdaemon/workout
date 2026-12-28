@@ -92,6 +92,12 @@ describe('buildTextLog', () => {
     expect(text).toContain('135 kg x 8 (warmup) (not completed)')
   })
 
+  it('exports quarter-step weights without rounding them', () => {
+    const data = buildData()
+    data.setEntries[0].weight = 61.25
+    expect(buildTextLog(data, preferences, generatedAt)).toContain('61.25 lb x 5')
+  })
+
   it('orders session dates by their actual time when recorded offsets differ', () => {
     const data = buildData()
     data.setEntries[0].completedAt = '2026-09-22T12:00:00+02:00'

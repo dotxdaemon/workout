@@ -19,6 +19,9 @@ const appVersion = '2.0'
 
 export function SettingsScreen() {
   const [preferences, setPreferences] = useState<AppPreferences>(readPreferences())
+  const [incrementText, setIncrementText] = useState(() =>
+    String(preferences.defaultWeightIncrement),
+  )
   const [isDataOpen, setIsDataOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -45,6 +48,14 @@ export function SettingsScreen() {
     value: AppPreferences[K],
   ): void {
     persist({ ...readPreferences(), [key]: value })
+  }
+
+  function changeWeightIncrement(text: string): void {
+    setIncrementText(text)
+    const value = Number(text)
+    if (text.trim() && Number.isFinite(value) && value >= 0.1) {
+      updatePreference('defaultWeightIncrement', value)
+    }
   }
 
   async function handleExportJson(): Promise<void> {
@@ -114,7 +125,9 @@ export function SettingsScreen() {
     try {
       const text = await file.text()
       await applyJsonImport(text)
-      setPreferences(readPreferences())
+      const restored = readPreferences()
+      setPreferences(restored)
+      setIncrementText(String(restored.defaultWeightIncrement))
       setMessage('Import completed. Your data has been restored.')
     } catch (caughtError) {
       setError(
@@ -181,13 +194,9 @@ export function SettingsScreen() {
               min="0.1"
               step="0.1"
               inputMode="decimal"
-              value={preferences.defaultWeightIncrement}
-              onChange={(event) =>
-                updatePreference(
-                  'defaultWeightIncrement',
-                  Math.max(0.1, Number(event.target.value) || 0.1),
-                )
-              }
+              value={incrementText}
+              onChange={(event) => changeWeightIncrement(event.target.value)}
+              onBlur={() => setIncrementText(String(preferences.defaultWeightIncrement))}
             />
             <span className="field__hint">
               Suggested load increase for new exercises.

@@ -20,8 +20,14 @@ function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'dark' || value === 'light'
 }
 
+// Matches --canvas for each theme in index.css
+const canvasColors: Record<ThemeMode, string> = { dark: '#101114', light: '#f4f4f2' }
+
 export function applyTheme(theme: ThemeMode): void {
   document.documentElement.setAttribute('data-theme', theme)
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', canvasColors[theme])
 }
 
 export function readPreferences(): AppPreferences {
