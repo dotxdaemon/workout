@@ -1,41 +1,44 @@
-<!-- ABOUTME: App icon showing a loaded weight plate seen from the end of a steel bar. -->
-<!-- ABOUTME: Source artwork for the steel-plate-180, steel-plate-192, and steel-plate-512 PNG icons. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<defs>
-
-<radialGradient id="bg" cx=".5" cy=".36" r=".8"><stop offset="0" stop-color="#34373f"/><stop offset=".55" stop-color="#1b1d22"/><stop offset="1" stop-color="#0d0e10"/></radialGradient>
-
-<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f1f2f4"/><stop offset="1" stop-color="#c4c8cf"/></linearGradient>
-
-<linearGradient id="dish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd2d8"/><stop offset="1" stop-color="#eceef1"/></linearGradient>
-
-<linearGradient id="lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b909a"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-
-<linearGradient id="hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9ccd3"/></linearGradient>
-
-<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c7cf"/><stop offset="1" stop-color="#7d828d"/></linearGradient>
-
-<linearGradient id="hole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0c0e"/><stop offset="1" stop-color="#202329"/></linearGradient>
-
-<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="26"/></filter>
-<filter id="s2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
-</defs>
-<rect width="1024" height="1024" fill="url(#bg)"/>
-<ellipse cx="512" cy="566" rx="356" ry="350" fill="#000" opacity=".6" filter="url(#sh)"/>
-<circle cx="512" cy="512" r="372" fill="url(#rim)"/>
-<circle cx="512" cy="512" r="304" fill="url(#lip)"/>
-<circle cx="512" cy="512" r="294" fill="url(#dish)"/>
-<g transform="translate(0 7)">
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(0 512 512)" fill="none" stroke="#ffffff" stroke-width="80.0" stroke-linecap="round"/></g>
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(0 512 512)" fill="none" stroke="#17191d" stroke-width="80.0" stroke-linecap="round"/>
-<g transform="translate(0 7)">
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(120 512 512)" fill="none" stroke="#ffffff" stroke-width="80.0" stroke-linecap="round"/></g>
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(120 512 512)" fill="none" stroke="#17191d" stroke-width="80.0" stroke-linecap="round"/>
-<g transform="translate(0 7)">
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(240 512 512)" fill="none" stroke="#ffffff" stroke-width="80.0" stroke-linecap="round"/></g>
-<path d="M394.0 307.6 A236.0 236.0 0 0 1 630.0 307.6" transform="rotate(240 512 512)" fill="none" stroke="#17191d" stroke-width="80.0" stroke-linecap="round"/>
-<circle cx="512" cy="522" r="132" fill="#4a4e57" opacity=".55" filter="url(#s2)"/>
-<circle cx="512" cy="512" r="128" fill="url(#hub)"/>
-<circle cx="512" cy="512" r="94" fill="#0e0f12"/>
-<circle cx="512" cy="512" r="82" fill="url(#steel)"/>
+<!-- ABOUTME: Graphite dumbbell with the Workout grip mark on a full-bleed lavender field. -->
+<!-- ABOUTME: The dumbbell sits inside the central safe circle for maskable icons. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="lavender" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#e5e1ff"/>
+      <stop offset=".48" stop-color="#c7c2ed"/>
+      <stop offset="1" stop-color="#a49bd9"/>
+    </linearGradient>
+    <linearGradient id="graphite" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#464653"/>
+      <stop offset=".17" stop-color="#2e2e3b"/>
+      <stop offset=".64" stop-color="#181821"/>
+      <stop offset="1" stop-color="#0b0c11"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#777783"/>
+      <stop offset=".18" stop-color="#2a2a35"/>
+      <stop offset="1" stop-color="#0b0b10"/>
+    </linearGradient>
+    <linearGradient id="handle" x2="0" y2="1">
+      <stop stop-color="#16161d"/>
+      <stop offset=".18" stop-color="#3a3a46"/>
+      <stop offset=".52" stop-color="#23232e"/>
+      <stop offset="1" stop-color="#0c0d13"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-40%" width="160%" height="180%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <g id="dumbbell" transform="rotate(-38)">
+      <rect x="-80" y="-25" width="160" height="50" fill="url(#handle)"/>
+      <g fill="url(#graphite)" stroke="url(#edge)" stroke-width="3">
+        <rect x="-184" y="-73" width="41" height="146" rx="19"/>
+        <rect x="-130" y="-116" width="62" height="232" rx="26"/>
+        <rect x="68" y="-116" width="62" height="232" rx="26"/>
+        <rect x="143" y="-73" width="41" height="146" rx="19"/>
+      </g>
+      <path fill="#c7c2ed" d="M-19 10l8-20h7l-8 20zm10 4L2-14h7L-2 14zM4 10l8-20h7l-8 20z"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" fill="url(#lavender)"/>
+  <use xlink:href="#dumbbell" x="256" y="268" opacity=".28" filter="url(#shadow)"/>
+  <use xlink:href="#dumbbell" x="256" y="256"/>
 </svg>

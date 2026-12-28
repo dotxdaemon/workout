@@ -1,6 +1,8 @@
 // ABOUTME: Runs the real public/sw.js fetch handlers against an in-memory Cache API.
 // ABOUTME: Guards that failed network responses never replace the cached offline shell or assets.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import indexHtml from '../../index.html?raw'
+import manifestSource from '../../public/manifest.webmanifest?raw'
 import serviceWorkerSource from '../../public/sw.js?raw'
 
 const origin = 'https://workout.test'
@@ -188,6 +190,25 @@ describe('service worker caching', () => {
       await worker.install()
       worker.setNetwork(offline)
       await expectLaunches(worker, 'one')
+    })
+
+    it('caches browser and home screen icons before the first offline launch', async () => {
+      const worker = loadServiceWorker(serve('one'))
+      await worker.install()
+      worker.setNetwork(offline)
+
+      const html = new DOMParser().parseFromString(indexHtml, 'text/html')
+      const { icons }: { icons: { src: string }[] } = JSON.parse(manifestSource)
+      const paths = new Set(icons.map((icon) => icon.src))
+      for (const rel of ['icon', 'apple-touch-icon']) {
+        const href = html.querySelector(`link[rel="${rel}"]`)?.getAttribute('href')
+        expect(href).toBeTruthy()
+        paths.add(href!)
+      }
+      for (const path of paths) {
+        const response = await worker.request(path, { destination: 'image' })
+        expect(response.ok).toBe(true)
+      }
     })
 
     it('keeps the previous build launchable when a new build fails to download', async () => {

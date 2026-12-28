@@ -446,3 +446,8 @@
 - Sean disliked the green. The lime accent appeared across controls, the exercise heading and the plate artwork. The saved state used a separate green. Keep green and orange out of the palette.
 - Both palette checks failed before the change. Night now uses muted lavender, Day uses deeper violet with white button text, and the dark artwork inherits its highlight. No layout or data changes.
 - Verified 212 tests, typecheck, build, lint and 22 Chromium checks. At 390px and 1440px the controls, selected rows, SVG, saved and editing states had no green tint. Log set contrast measured 10.22:1 in Night and 7.50:1 in Day. No physical iPhone check.
+
+2026-12-28 (lavender dumbbell icon)
+- Sean asked to change the icon and push to main. Replaced the white plate with a graphite dumbbell and the three-stripe grip on lavender. npm run dev and npm run build render lift-180/192/512.png from public/icons/icon.svg.
+- The first offline icon check failed because only the SVG was pre-cached. The v10 worker caches all three PNGs. Chromium verified the v9 worker became redundant, the v9 cache disappeared and the v10 icons and logged set reopened offline. Wait for activation before checking cache keys.
+- Verified 213 tests, lint, typecheck and production build. A clean checkout generated identical PNGs. Checked rounded, circular and favicon masks in Chromium. iOS may retain an installed home-screen icon, and no physical iPhone was available to verify it.

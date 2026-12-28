@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+public/icons/lift-*.png
 *.local
 
 # Editor directories and files
