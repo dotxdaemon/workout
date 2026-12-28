@@ -418,3 +418,9 @@
 - Mistakes caught before commit: skipping the draft copy for an untouched prefill left the next set blank after a reload mid-edit; accepting "Discard unsaved changes" kept the drafts; the last-routine error rendered off screen after Delete moved down. An intermittent test then exposed that the workout's routine followed the editor until the plan was stored. A test that fails intermittently here is worth reading before adding a wait.
 - Known, not changed: exercise notes are not in the JSON backup and are not shown after Finish; unsaved routine edits are lost when opening Settings; `BottomSheet.tsx` calls preventDefault in React's passive touchmove, which only logs a console message.
 - Verification: 211 tests, lint, typecheck, build exit 0; changed test files 16/16 under parallel load; Playwright Chromium at 390x844, 360x740, 320x693. No real iPhone or installed-PWA check.
+
+2026-12-28 (weight plate icon)
+- Previously tried: repaired the supplied lavender dumbbell artwork (removed the baked-in tile, centered it), following the April instruction to use the actual image only. Merged as PR #24.
+- Sean asked: "redo the icon to something new". This replaces the April instruction.
+- Result: `public/icons/icon.svg` is a drawn weight plate on a steel bar in the app's orange and graphite; `plate-180/192/512.png` are rendered from it. The PNGs have their own file names and the cache is `workout-shell-v8`, because icons and the manifest are served cache-first and an unchanged URL kept the earlier picture.
+- Verification: 211 tests, lint, typecheck, build pass; Chromium upgrade from the v7 build loads the plate icons on the first open and still opens offline. Whether iOS refreshes an already installed icon is unknown.
