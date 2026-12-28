@@ -2,7 +2,7 @@
 // ABOUTME: Keeps masthead readouts and history-sheet math out of React components for direct testing.
 import { calculateEstimatedOneRepMax, isCompletedWorkSet } from './progression'
 import { convertWeight } from './units'
-import type { Unit } from '../types'
+import type { SessionRecord, Unit } from '../types'
 
 interface StatSet {
   weight: number
@@ -141,4 +141,17 @@ export function summarizeHistoryRows(
     trendPoints,
     rows,
   }
+}
+
+// A session is opened as soon as the previous one ends, so its first completed set,
+// not its start time, says when the workout was done.
+export function sessionPerformedAt(
+  session: Pick<SessionRecord, 'startedAt'>,
+  sets: Array<{ completedAt?: string }>,
+): string {
+  const completed = sets
+    .map((set) => set.completedAt)
+    .filter((value): value is string => Boolean(value))
+    .sort((left, right) => Date.parse(left) - Date.parse(right))
+  return completed[0] ?? session.startedAt
 }

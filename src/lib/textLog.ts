@@ -1,7 +1,7 @@
 // ABOUTME: Builds a human-readable plain-text log of every session, set, and rep count.
 // ABOUTME: Backs the Settings "Export log" action and on-disk backups of the workout history.
 import { readFullExportData } from './db'
-import { formatNumber } from './format'
+import { formatWeight } from './units'
 import type {
   AppPreferences,
   Exercise,
@@ -92,7 +92,7 @@ export function buildTextLog(
       const formattedSets = ordered.map((set) => {
         const unit =
           set.unit ?? exercise?.progressionSettings.unit ?? preferences.defaultUnit
-        const label = `${formatNumber(set.weight)} ${unit} x ${set.reps}`
+        const label = `${formatWeight(set.weight)} ${unit} x ${set.reps}`
         const warmup = set.isWarmup ? ' (warmup)' : ''
         const status = set.completedAt ? '' : ' (not completed)'
         return `${label}${warmup}${status}`

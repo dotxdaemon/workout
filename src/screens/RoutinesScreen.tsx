@@ -20,7 +20,6 @@ import {
   updateExercise,
   updateRoutine,
 } from '../lib/db'
-import { formatNumber } from '../lib/format'
 import { readPreferences } from '../lib/preferences'
 import {
   readActiveRoutineSplitId,
@@ -29,6 +28,7 @@ import {
   writeSelectedRoutineId,
 } from '../lib/routineSelection'
 import { routineSplitOptions } from '../lib/routineSplit'
+import { sessionPerformedAt } from '../lib/sessionStats'
 import type {
   Exercise,
   Routine,
@@ -47,7 +47,6 @@ import {
   ArrowUpIcon,
   CheckIcon,
   ChevronRightIcon,
-  GripIcon,
   ListIcon,
   PlusIcon,
   TrashIcon,
@@ -86,7 +85,7 @@ export function RoutinesScreen() {
 
   const [isLoading, setIsLoading] = useState(true)
   const [trackerSessionId, setTrackerSessionId] = useState('')
-  const [startedAt, setStartedAt] = useState('')
+  const [today, setToday] = useState(() => new Date().toISOString())
   const [sessionPlan, setSessionPlan] = useState<string[] | undefined>()
   const [busyExercises, setBusyExercises] = useState<Record<string, boolean>>({})
   const [finishing, setFinishing] = useState(false)
@@ -109,6 +108,7 @@ export function RoutinesScreen() {
   const [expandedExerciseId, setExpandedExerciseId] = useState<string | null>(null)
   const [historySheet, setHistorySheet] = useState<HistorySheetState | null>(null)
   const [routineMenuOpenedAt, setRoutineMenuOpenedAt] = useState<number | null>(null)
+  const [menuSplitId, setMenuSplitId] = useState<RoutineSplitId>(activeSplitId)
   const [defaultUnit, setDefaultUnit] = useState<Unit>('lb')
   const [defaultWeightIncrement, setDefaultWeightIncrement] = useState(5)
   const [routineNameDraft, setRoutineNameDraft] = useState('')
@@ -141,27 +141,15 @@ export function RoutinesScreen() {
     [activeSplit.id, routines],
   )
 
-  const orderedRoutines = useMemo(() => {
-    const orderByName = new Map(
-      activeSplit.routineOrder.map((name, index) => [name.toLowerCase(), index]),
-    )
+  const orderedRoutines = useMemo(
+    () => listRoutinesInSplit(routines, activeSplit.id),
+    [activeSplit.id, routines],
+  )
 
-    return [...splitRoutines].sort((left, right) => {
-      const leftIndex = orderByName.get(left.name.toLowerCase())
-      const rightIndex = orderByName.get(right.name.toLowerCase())
-
-      if (leftIndex == null && rightIndex == null) {
-        return left.name.localeCompare(right.name)
-      }
-      if (leftIndex == null) {
-        return 1
-      }
-      if (rightIndex == null) {
-        return -1
-      }
-      return leftIndex - rightIndex
-    })
-  }, [activeSplit.routineOrder, splitRoutines])
+  const menuRoutines = useMemo(
+    () => listRoutinesInSplit(routines, menuSplitId),
+    [menuSplitId, routines],
+  )
 
   const selectedRoutine = useMemo(
     () =>
@@ -258,7 +246,6 @@ export function RoutinesScreen() {
     ])
 
     setTrackerSessionId(trackerSession.id)
-    setStartedAt(trackerSession.startedAt)
     setSessionPlan(trackerSession.exerciseIds)
     setWorkoutRoutineId(trackerSession.routineId ?? '')
     const resumedRoutine = loadedRoutines.find(
@@ -283,6 +270,12 @@ export function RoutinesScreen() {
       setError('Could not load your training data.')
     })
   }, [loadData])
+
+  useEffect(() => {
+    const refreshDate = () => setToday(new Date().toISOString())
+    document.addEventListener('visibilitychange', refreshDate)
+    return () => document.removeEventListener('visibilitychange', refreshDate)
+  }, [])
 
   useEffect(() => {
     writeActiveRoutineSplitId(activeSplit.id)
@@ -333,22 +326,24 @@ export function RoutinesScreen() {
     writeSelectedRoutineId(activeSplit.id, selectedRoutineId)
   }, [activeSplit.id, orderedRoutines, selectedRoutineId])
 
+  // The editor changes the selected routine, so the workout keeps the one it opened with.
+  const plannedRoutineId = routines.some((routine) => routine.id === workoutRoutineId)
+    ? workoutRoutineId
+    : selectedRoutine?.id
   useEffect(() => {
-    if (!trackerSessionId || !selectedRoutine?.id || sessionPlan !== undefined) return
+    if (!trackerSessionId || !plannedRoutineId || sessionPlan !== undefined) return
     let current = true
-    void assignRoutineToSession(trackerSessionId, selectedRoutine.id)
+    setWorkoutRoutineId(plannedRoutineId)
+    void assignRoutineToSession(trackerSessionId, plannedRoutineId)
       .then(() => getSession(trackerSessionId))
       .then((session) => {
-        if (current) {
-          setSessionPlan(session?.exerciseIds)
-          setWorkoutRoutineId(session?.routineId ?? '')
-        }
+        if (current) setSessionPlan(session?.exerciseIds)
       })
       .catch(() => setError('Could not save this workout plan.'))
     return () => {
       current = false
     }
-  }, [selectedRoutine?.id, trackerSessionId, sessionPlan])
+  }, [plannedRoutineId, trackerSessionId, sessionPlan])
 
   useEffect(() => {
     if (visibleExerciseIds.length === 0) {
@@ -528,6 +523,18 @@ export function RoutinesScreen() {
     }
   }
 
+  function planWithLoggedExercises(routine: Routine): string[] {
+    const loggedIds = Object.keys(setsByExercise).filter((exerciseId) =>
+      setsByExercise[exerciseId].some((set) => set.completedAt),
+    )
+    return [...new Set([...routine.exerciseIds, ...loggedIds])]
+  }
+
+  function clearNotices(): void {
+    setMessage('')
+    setError('')
+  }
+
   async function handleChooseRoutine(routineId: string): Promise<void> {
     const routine = routines.find((item) => item.id === routineId)
     if (!routine || isWriting || finishing || planLock.current) return
@@ -535,6 +542,8 @@ export function RoutinesScreen() {
       setSelectedRoutineId(routineId)
       return
     }
+    if (!confirmDiscardingEdits()) return
+    const plan = planWithLoggedExercises(routine)
     planLock.current = true
     setIsChangingPlan(true)
     try {
@@ -543,15 +552,16 @@ export function RoutinesScreen() {
         [db.sessions, db.routines, db.exercises, db.setEntries],
         async () => {
           await assignRoutineToSession(trackerSessionId, routineId)
-          await updateSessionExercises(trackerSessionId, routine.exerciseIds)
+          await updateSessionExercises(trackerSessionId, plan)
         },
       )
+      setActiveSplitId(routine.splitId)
       setSelectedRoutineId(routineId)
       setWorkoutRoutineId(routineId)
-      setSessionPlan([...routine.exerciseIds])
+      setSessionPlan(plan)
       setExpandedExerciseId(routine.exerciseIds[0] ?? null)
       setRoutineMenuOpenedAt(null)
-      setError('')
+      clearNotices()
     } catch {
       setError('Could not change this workout. Try again.')
     } finally {
@@ -570,6 +580,7 @@ export function RoutinesScreen() {
       setExpandedExerciseId(null)
       await loadData()
       setMessage('Workout finished. Completed sets are saved on this device.')
+      resetPageScrollToTop()
     } catch {
       setError('Could not finish this workout. Your sets are still here. Try again.')
     } finally {
@@ -626,19 +637,58 @@ export function RoutinesScreen() {
 
   const closeRoutineMenu = useCallback(() => setRoutineMenuOpenedAt(null), [])
 
-  function returnToToday(): void {
-    if (isWriting || finishing || isChangingPlan) return
-    if (workoutRoutineId) {
-      const routine = routines.find((item) => item.id === workoutRoutineId)
-      if (routine) {
-        setActiveSplitId(routine.splitId)
-        setSelectedRoutineId(routine.id)
-      }
+  function selectWorkoutRoutine(): void {
+    const routine = routines.find((item) => item.id === workoutRoutineId)
+    if (routine) {
+      setActiveSplitId(routine.splitId)
+      setSelectedRoutineId(routine.id)
     }
+  }
+
+  function returnToToday(): void {
+    if (finishing || isChangingPlan) return
+    if (selectedRoutine?.id !== workoutRoutineId && !confirmDiscardingEdits()) return
+    selectWorkoutRoutine()
+    clearNotices()
     setMode('today')
   }
 
+  function hasUnsavedRoutineEdits(): boolean {
+    if (!selectedRoutine || hydratedRoutineIdRef.current !== selectedRoutine.id) {
+      return false
+    }
+    const savedDrafts = selectedRoutine.exerciseIds
+      .map((exerciseId) => exerciseMap[exerciseId])
+      .filter((exercise): exercise is Exercise => Boolean(exercise))
+      .map((exercise) => toRoutineExerciseDraft(exercise, ''))
+    const drafts = exerciseDrafts.map((draft) => ({ ...draft, draftId: '' }))
+    return (
+      routineNameDraft !== selectedRoutine.name ||
+      JSON.stringify(drafts) !== JSON.stringify(savedDrafts)
+    )
+  }
+
+  function confirmDiscardingEdits(): boolean {
+    if (!hasUnsavedRoutineEdits()) return true
+    if (!window.confirm(`Discard unsaved changes to ${selectedRoutine?.name}?`)) return false
+    hydratedRoutineIdRef.current = null
+    return true
+  }
+
+  function handleSelectEditRoutine(routineId: string): void {
+    if (routineId === selectedRoutine?.id || !confirmDiscardingEdits()) return
+    clearNotices()
+    setSelectedRoutineId(routineId)
+  }
+
+  function handleSelectEditSplit(splitId: RoutineSplitId): void {
+    if (splitId === activeSplit.id || !confirmDiscardingEdits()) return
+    clearNotices()
+    setActiveSplitId(splitId)
+  }
+
   async function handleCreateRoutine(): Promise<void> {
+    if (!confirmDiscardingEdits()) return
     const routineName = getNextRoutineName(splitRoutines)
     const routine = await createRoutine(routineName, [], activeSplit.id)
     setRoutines((current) => [...current, routine])
@@ -743,6 +793,7 @@ export function RoutinesScreen() {
     }
     const routineName = routineNameDraft.trim()
     if (!routineName) {
+      setMessage('')
       setError('Routine name is required.')
       resetPageScrollToTop()
       return
@@ -764,6 +815,7 @@ export function RoutinesScreen() {
     })
 
     if (sanitized.some((draft) => !draft.name)) {
+      setMessage('')
       setError('Exercise names cannot be blank.')
       resetPageScrollToTop()
       return
@@ -771,8 +823,10 @@ export function RoutinesScreen() {
 
     const nextExerciseIds: string[] = []
     const currentExerciseIds = new Set(selectedRoutine.exerciseIds)
+    const changesUnstartedWorkout =
+      selectedRoutine.id === workoutRoutineId && !hasCompletedSets
 
-    await db.transaction('rw', db.exercises, db.routines, async () => {
+    await db.transaction('rw', db.exercises, db.routines, db.sessions, async () => {
       for (const draft of sanitized) {
         const currentExercise = exerciseMap[draft.exerciseId]
         if (!currentExercise) {
@@ -799,6 +853,16 @@ export function RoutinesScreen() {
         name: routineName,
         exerciseIds: nextExerciseIds,
       })
+
+      if (changesUnstartedWorkout) {
+        const planned = new Set(visibleExerciseIds)
+        await updateSessionExercises(trackerSessionId, [
+          ...nextExerciseIds.filter(
+            (exerciseId) => planned.has(exerciseId) || !currentExerciseIds.has(exerciseId),
+          ),
+          ...visibleExerciseIds.filter((exerciseId) => !currentExerciseIds.has(exerciseId)),
+        ])
+      }
     })
 
     const exerciseIdToReveal =
@@ -821,28 +885,47 @@ export function RoutinesScreen() {
     }
     if (splitRoutines.length <= 1) {
       setError('Keep at least one routine in this split.')
+      resetPageScrollToTop()
       return
     }
     if (!window.confirm(`Delete ${selectedRoutine.name}? This cannot be undone.`)) {
       return
     }
 
-    await deleteRoutine(selectedRoutine.id)
     const remaining = routines.filter((routine) => routine.id !== selectedRoutine.id)
-    const remainingInSplit = remaining.filter(
-      (routine) => routine.splitId === activeSplit.id,
-    )
+    if (selectedRoutine.id === workoutRoutineId) {
+      const replacement = orderedRoutines.find(
+        (routine) => routine.id !== selectedRoutine.id,
+      )!
+      const plan = planWithLoggedExercises(replacement)
+      await db.transaction(
+        'rw',
+        [db.sessions, db.routines, db.exercises, db.setEntries],
+        async () => {
+          await deleteRoutine(selectedRoutine.id)
+          await assignRoutineToSession(trackerSessionId, replacement.id)
+          await updateSessionExercises(trackerSessionId, plan)
+        },
+      )
+      setWorkoutRoutineId(replacement.id)
+      setSelectedRoutineId(replacement.id)
+      setSessionPlan(plan)
+      setExpandedExerciseId(null)
+    } else {
+      await deleteRoutine(selectedRoutine.id)
+      selectWorkoutRoutine()
+    }
     hydratedRoutineIdRef.current = null
     setRoutines(remaining)
-    setSelectedRoutineId(remainingInSplit[0]?.id ?? '')
     setMode('today')
     setMessage(`${selectedRoutine.name} deleted.`)
     setError('')
   }
 
-  const hasCompletedSets = Object.values(setsByExercise)
+  const completedSets = Object.values(setsByExercise)
     .flat()
-    .some((set) => set.completedAt)
+    .filter((set) => set.completedAt)
+  const hasCompletedSets = completedSets.length > 0
   const dayPosition =
     selectedRoutine && selectedRoutineIndex >= 0
       ? `Day ${getRoutineDayNumber(selectedRoutine.name, selectedRoutineIndex)} of ${orderedRoutines.length}`
@@ -855,13 +938,13 @@ export function RoutinesScreen() {
           <>
             <p className="session-date">
               {[
-                startedAt
-                  ? new Intl.DateTimeFormat(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    }).format(new Date(startedAt))
-                  : '',
+                new Intl.DateTimeFormat(undefined, {
+                  weekday: 'short',
+                  month: 'short',
+                  day: 'numeric',
+                }).format(
+                  new Date(sessionPerformedAt({ startedAt: today }, completedSets)),
+                ),
                 dayPosition,
               ]
                 .filter(Boolean)
@@ -875,7 +958,10 @@ export function RoutinesScreen() {
                 aria-haspopup="dialog"
                 aria-expanded={routineMenuOpenedAt !== null}
                 disabled={isLoading}
-                onClick={(event) => setRoutineMenuOpenedAt(event.timeStamp)}
+                onClick={(event) => {
+                  setMenuSplitId(activeSplit.id)
+                  setRoutineMenuOpenedAt(event.timeStamp)
+                }}
               >
                 <ListIcon width={18} height={18} />
                 Routines
@@ -929,9 +1015,10 @@ export function RoutinesScreen() {
                     groupLabel={
                       selectedExerciseIds.includes(exerciseId) ? undefined : 'Added today'
                     }
-                    onChanged={(sets) =>
+                    onChanged={(sets) => {
                       setSetsByExercise((current) => ({ ...current, [exerciseId]: sets }))
-                    }
+                      setMessage('')
+                    }}
                     onBusy={(busy) =>
                       setBusyExercises((current) =>
                         current[exerciseId] === busy
@@ -1025,14 +1112,17 @@ export function RoutinesScreen() {
           openExerciseDraftIds={openExerciseDraftIds}
           addExerciseName={addExerciseName}
           editExerciseSuggestions={editExerciseSuggestions}
-          onSelectSplit={setActiveSplitId}
-          onSelectRoutine={setSelectedRoutineId}
+          onSelectSplit={handleSelectEditSplit}
+          onSelectRoutine={handleSelectEditRoutine}
           onCreateRoutine={() =>
             void handleCreateRoutine().catch(() =>
               setError('Could not create the routine.'),
             )
           }
-          onRoutineNameChange={setRoutineNameDraft}
+          onRoutineNameChange={(name) => {
+            setRoutineNameDraft(name)
+            setError('')
+          }}
           onAddExerciseNameChange={setAddExerciseName}
           onAddExercise={() =>
             void handleAddExerciseToDraft().catch(() =>
@@ -1063,8 +1153,17 @@ export function RoutinesScreen() {
           openedAt={routineMenuOpenedAt}
           onClose={closeRoutineMenu}
         >
+          <SegmentedControl
+            ariaLabel="Routine split"
+            value={menuSplitId}
+            onChange={setMenuSplitId}
+            options={routineSplitOptions.map((split) => ({
+              value: split.id,
+              label: formatSplitOptionLabel(split.id),
+            }))}
+          />
           <ul className="routine-list" aria-label="Select training day">
-            {orderedRoutines.map((routine, index) => {
+            {menuRoutines.map((routine, index) => {
               const isCurrent = routine.id === selectedRoutine?.id
               const dayNumber = getRoutineDayNumber(routine.name, index)
               return (
@@ -1087,7 +1186,7 @@ export function RoutinesScreen() {
                         {buildDayTitle(routine.name, index)}
                       </span>
                       <span className="routine-option__meta">
-                        {routine.exerciseIds.length} exercises
+                        {formatExerciseCount(routine)}
                       </span>
                     </span>
                     {isCurrent ? (
@@ -1150,8 +1249,6 @@ export function RoutinesScreen() {
 
 /* ---------------- Edit mode ---------------- */
 
-type RoutineCardState = 'active' | 'completed' | 'upcoming'
-
 interface EditModeProps {
   activeSplitId: RoutineSplitId
   orderedRoutines: Routine[]
@@ -1198,23 +1295,23 @@ function EditMode(props: EditModeProps) {
         <hr className="hairline" />
         <div className="day-picker">
           {props.orderedRoutines.map((routine, index) => {
-            const state = getRoutineCardState(index, props.selectedRoutineIndex)
+            const isSelected = index === props.selectedRoutineIndex
             return (
               <button
                 key={routine.id}
                 type="button"
-                className={dayRowClassName(state)}
-                aria-current={state === 'active'}
+                className={isSelected ? 'day-row day-row--active' : 'day-row'}
+                aria-current={isSelected}
                 onClick={() => props.onSelectRoutine(routine.id)}
               >
                 <span className="day-row__badge">
-                  {state === 'completed' ? '✓' : getRoutineDayNumber(routine.name, index)}
+                  {getRoutineDayNumber(routine.name, index)}
                 </span>
                 <span className="day-row__content">
                   <span className="day-row__name">{routine.name}</span>
                   <span className="day-row__meta">
-                    <span>{routine.exerciseIds.length} exercises</span>
-                    {state === 'active' ? (
+                    <span>{formatExerciseCount(routine)}</span>
+                    {isSelected ? (
                       <span className="day-row__tag day-row__tag--today">Selected</span>
                     ) : null}
                   </span>
@@ -1245,53 +1342,6 @@ function EditMode(props: EditModeProps) {
           />
         </label>
 
-        <div className="add-row">
-          <input
-            value={props.addExerciseName}
-            onChange={(event) => props.onAddExerciseNameChange(event.target.value)}
-            placeholder="Add exercise"
-            aria-label="Add exercise"
-            aria-describedby="add-exercise-hint"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                props.onAddExercise()
-              }
-            }}
-          />
-          <button type="button" className="btn btn--small" onClick={props.onAddExercise}>
-            Add
-          </button>
-        </div>
-        <p id="add-exercise-hint" className="visually-hidden">
-          Type a name and press Enter, or choose a matching exercise from the suggestions
-          that appear below. New exercises are added when you save the routine.
-        </p>
-
-        {props.editExerciseSuggestions.length > 0 ? (
-          <div className="suggestions">
-            {props.editExerciseSuggestions.map((exercise) => (
-              <button
-                key={exercise.id}
-                type="button"
-                className="suggestion-option"
-                onClick={() => props.onAddSuggestion(exercise)}
-              >
-                {exercise.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="sticky-actions">
-          <button type="button" className="btn btn--primary" onClick={props.onSave}>
-            Save routine
-          </button>
-          <button type="button" className="btn btn--danger" onClick={props.onDelete}>
-            Delete routine
-          </button>
-        </div>
-
         <div className="edit-exercise-list">
           {props.exerciseDrafts.map((draft, index) => {
             const isAdvancedOpen = Boolean(props.openExerciseDraftIds[draft.draftId])
@@ -1303,10 +1353,7 @@ function EditMode(props: EditModeProps) {
               >
                 <div className="edit-exercise__head">
                   <div className="edit-exercise__title">
-                    <GripIcon className="edit-exercise__handle" width={16} height={16} />
                     <h3 className="edit-exercise__name">{draft.name || 'Exercise'}</h3>
-                  </div>
-                  <div className="edit-exercise__actions">
                     <button
                       type="button"
                       className="link-btn"
@@ -1315,6 +1362,8 @@ function EditMode(props: EditModeProps) {
                     >
                       Advanced
                     </button>
+                  </div>
+                  <div className="edit-exercise__actions">
                     <button
                       type="button"
                       className="icon-btn"
@@ -1445,6 +1494,53 @@ function EditMode(props: EditModeProps) {
             )
           })}
         </div>
+
+        <div className="add-row">
+          <input
+            value={props.addExerciseName}
+            onChange={(event) => props.onAddExerciseNameChange(event.target.value)}
+            placeholder="Add exercise"
+            aria-label="Add exercise"
+            aria-describedby="add-exercise-hint"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                props.onAddExercise()
+              }
+            }}
+          />
+          <button type="button" className="btn btn--small" onClick={props.onAddExercise}>
+            Add
+          </button>
+        </div>
+        <p id="add-exercise-hint" className="visually-hidden">
+          Type a name and press Enter, or choose a matching exercise from the suggestions
+          that appear below. New exercises are added when you save the routine.
+        </p>
+
+        {props.editExerciseSuggestions.length > 0 ? (
+          <div className="suggestions">
+            {props.editExerciseSuggestions.map((exercise) => (
+              <button
+                key={exercise.id}
+                type="button"
+                className="suggestion-option"
+                onClick={() => props.onAddSuggestion(exercise)}
+              >
+                {exercise.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="routine-actions">
+          <button type="button" className="btn btn--primary" onClick={props.onSave}>
+            Save routine
+          </button>
+          <button type="button" className="btn btn--danger" onClick={props.onDelete}>
+            Delete routine
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -1482,7 +1578,7 @@ function toRoutineExerciseDraft(
     repMin: String(exercise.progressionSettings.repMin),
     repMax: String(exercise.progressionSettings.repMax),
     workSetsTarget: String(exercise.progressionSettings.workSetsTarget),
-    weightIncrement: formatNumber(exercise.progressionSettings.weightIncrement),
+    weightIncrement: String(exercise.progressionSettings.weightIncrement),
   }
 }
 
@@ -1497,27 +1593,34 @@ function sortExercisesByName(exercises: Exercise[]): Exercise[] {
   return [...exercises].sort((left, right) => left.name.localeCompare(right.name))
 }
 
-function getRoutineCardState(index: number, activeIndex: number): RoutineCardState {
-  if (activeIndex < 0) {
-    return 'upcoming'
-  }
-  if (index === activeIndex) {
-    return 'active'
-  }
-  if (index < activeIndex) {
-    return 'completed'
-  }
-  return 'upcoming'
+function listRoutinesInSplit(routines: Routine[], splitId: RoutineSplitId): Routine[] {
+  const split = routineSplitOptions.find((option) => option.id === splitId)
+  const orderByName = new Map(
+    split?.routineOrder.map((name, index) => [name.toLowerCase(), index]),
+  )
+
+  return routines
+    .filter((routine) => routine.splitId === splitId)
+    .sort((left, right) => {
+      const leftIndex = orderByName.get(left.name.toLowerCase())
+      const rightIndex = orderByName.get(right.name.toLowerCase())
+
+      if (leftIndex == null && rightIndex == null) {
+        return left.name.localeCompare(right.name)
+      }
+      if (leftIndex == null) {
+        return 1
+      }
+      if (rightIndex == null) {
+        return -1
+      }
+      return leftIndex - rightIndex
+    })
 }
 
-function dayRowClassName(state: RoutineCardState): string {
-  if (state === 'active') {
-    return 'day-row day-row--active'
-  }
-  if (state === 'completed') {
-    return 'day-row day-row--completed'
-  }
-  return 'day-row'
+function formatExerciseCount(routine: Routine): string {
+  const count = routine.exerciseIds.length
+  return count === 1 ? '1 exercise' : `${count} exercises`
 }
 
 function getRoutineDayNumber(routineName: string, index: number): string {

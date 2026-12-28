@@ -2,7 +2,7 @@
 // ABOUTME: Autosaves corrections to completed records while keeping estimates secondary.
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { updateCompletedSetEntry } from '../lib/db'
-import { summarizeHistoryRows } from '../lib/sessionStats'
+import { sessionPerformedAt, summarizeHistoryRows } from '../lib/sessionStats'
 import { formatWeight } from '../lib/units'
 import type { SessionRecord, SetEntry, Unit } from '../types'
 import { EmptyState } from './EmptyState'
@@ -44,33 +44,35 @@ export function ExerciseHistory({
 
   return (
     <>
-      {rows.map((row) => (
-        <article key={row.session.id} className="history-row">
-          <header className="history-row__head">
-            <time className="history-row__date" dateTime={row.session.startedAt}>
-              {new Intl.DateTimeFormat(undefined, {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              }).format(new Date(row.session.startedAt))}
-            </time>
-            <span className="muted">Completed workout</span>
-          </header>
-          <div className="history-sets">
-            {[...row.sets]
-              .sort((first, second) => first.index - second.index)
-              .map((set) => (
-                <HistorySet
-                  key={set.id}
-                  set={set}
-                  unit={set.unit ?? unit}
-                  onUpdated={onUpdated}
-                  onError={onError}
-                />
-              ))}
-          </div>
-        </article>
-      ))}
+      {rows.map((row) => {
+        const performedAt = sessionPerformedAt(row.session, row.sets)
+        return (
+          <article key={row.session.id} className="history-row">
+            <header className="history-row__head">
+              <time className="history-row__date" dateTime={performedAt}>
+                {new Intl.DateTimeFormat(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                }).format(new Date(performedAt))}
+              </time>
+            </header>
+            <div className="history-sets">
+              {[...row.sets]
+                .sort((first, second) => first.index - second.index)
+                .map((set) => (
+                  <HistorySet
+                    key={set.id}
+                    set={set}
+                    unit={set.unit ?? unit}
+                    onUpdated={onUpdated}
+                    onError={onError}
+                  />
+                ))}
+            </div>
+          </article>
+        )
+      })}
       {overview.best ? (
         <details className="history-estimates">
           <summary>Estimated strength</summary>

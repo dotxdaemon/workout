@@ -9,6 +9,7 @@ import {
   updateCompletedSetEntry,
 } from '../lib/db'
 import { buildProgressionSuggestion } from '../lib/progression'
+import { sessionPerformedAt } from '../lib/sessionStats'
 import { convertWeight, formatWeight } from '../lib/units'
 import { CheckIcon, ClockIcon, ChevronDownIcon, MoreIcon } from './icons'
 
@@ -36,11 +37,14 @@ interface Props {
   onError?: (message: string) => void
 }
 
+function validWeight(value: string): boolean {
+  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim()) && Number.isFinite(Number(value))
+}
+
 function validDraft(draft: EntryDraft): boolean {
   return (
-    /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(draft.weight.trim()) &&
+    validWeight(draft.weight) &&
     /^\d+$/.test(draft.reps.trim()) &&
-    Number.isFinite(Number(draft.weight)) &&
     Number.isSafeInteger(Number(draft.reps)) &&
     Number(draft.reps) > 0
   )
@@ -71,6 +75,27 @@ function setDraftValues(set: SetEntry, unit: Unit): EntryDraft {
     weight: String(set.weight),
     reps: set.reps ? String(set.reps) : '',
     unit: set.unit ?? unit,
+  }
+}
+
+function toUnit(draft: EntryDraft, unit: Unit): EntryDraft {
+  if (draft.unit === unit) return draft
+  const weight = validWeight(draft.weight)
+    ? formatWeight(convertWeight(Number(draft.weight), draft.unit, unit))
+    : draft.weight
+  return { ...draft, weight, unit }
+}
+
+function lastWorkSet(sets: SetEntry[]): SetEntry | undefined {
+  return sets.filter((set) => set.completedAt && !set.isWarmup).at(-1)
+}
+
+function prefill(set: SetEntry | undefined, unit: Unit): EntryDraft {
+  return {
+    id: crypto.randomUUID(),
+    weight: set ? formatWeight(convertWeight(set.weight, set.unit ?? unit, unit)) : '',
+    reps: set ? String(set.reps) : '',
+    unit,
   }
 }
 
@@ -109,16 +134,15 @@ export function WorkoutExercise(props: Props) {
     const incomplete = sets.find((set) => !set.completedAt)
     const fallback = incomplete
       ? setDraftValues(incomplete, unit)
-      : { id: crypto.randomUUID(), weight: '', reps: '', unit }
+      : prefill(lastWorkSet(sets), unit)
     try {
       const stored = readDraft(storageKey) ?? readDraft(unfinishedKey)
+      const isCorrection = sets.some((set) => set.id === stored?.id && set.completedAt)
       return {
-        draft: stored ?? fallback,
+        draft: stored && !isCorrection ? toUnit(stored, unit) : (stored ?? fallback),
         note: localStorage.getItem(noteKey) ?? '',
         error: '',
-        restoredDraft: Boolean(
-          stored && !sets.some((set) => set.id === stored.id && set.completedAt),
-        ),
+        restoredDraft: Boolean(stored && !isCorrection),
       }
     } catch (reason) {
       return {
@@ -152,7 +176,7 @@ export function WorkoutExercise(props: Props) {
   const savedRef = useRef(selected)
   const entriesRef = useRef(sets)
   const dirtyRef = useRef(Boolean(selected && !matches(initial.draft, selected)))
-  const savingRef = useRef(false)
+  const savingRef = useRef<Promise<void> | null>(null)
   const mountedRef = useRef(true)
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const persistRef = useRef<() => Promise<void>>(async () => undefined)
@@ -207,12 +231,18 @@ export function WorkoutExercise(props: Props) {
     }
   }
 
-  async function persist(): Promise<void> {
+  function persist(): Promise<void> {
     clearTimeout(timerRef.current)
-    if (savingRef.current || lock.current || !dirtyRef.current || !savedRef.current)
-      return
-    if (!validDraft(draftRef.current)) return
-    savingRef.current = true
+    if (savingRef.current) return savingRef.current
+    if (lock.current || !dirtyRef.current || !savedRef.current) return Promise.resolve()
+    if (!validDraft(draftRef.current)) return Promise.resolve()
+    savingRef.current = saveCorrection().finally(() => {
+      savingRef.current = null
+    })
+    return savingRef.current
+  }
+
+  async function saveCorrection(): Promise<void> {
     callbacksRef.current.onBusy(true)
     if (mountedRef.current) setBusy(true)
     try {
@@ -241,7 +271,6 @@ export function WorkoutExercise(props: Props) {
       )
       if (mountedRef.current) setStatus('Not saved')
     } finally {
-      savingRef.current = false
       if (mountedRef.current) setBusy(false)
       callbacksRef.current.onBusy(dirtyRef.current)
     }
@@ -387,7 +416,7 @@ export function WorkoutExercise(props: Props) {
 
   function nextSet(source?: SetEntry): void {
     if (lock.current || savingRef.current || dirtyRef.current) return
-    const last = source ?? [...work].reverse()[0]
+    const last = source ?? lastWorkSet(entriesRef.current)
     setError('')
     let unfinished: EntryDraft | null = null
     try {
@@ -396,18 +425,11 @@ export function WorkoutExercise(props: Props) {
       report('The unfinished entry could not be restored. Recorded sets are intact.')
     }
     const incomplete = entriesRef.current.find((set) => !set.completedAt)
-    const next =
-      unfinished ??
-      (!source && incomplete
+    const next = unfinished
+      ? toUnit(unfinished, unit)
+      : !source && incomplete
         ? setDraftValues(incomplete, unit)
-        : {
-            id: crypto.randomUUID(),
-            weight: last
-              ? formatWeight(convertWeight(last.weight, last.unit ?? unit, unit))
-              : '',
-            reps: last ? String(last.reps) : '',
-            unit,
-          })
+        : prefill(last, unit)
     savedRef.current = undefined
     draftRef.current = next
     setDraft(next)
@@ -416,10 +438,23 @@ export function WorkoutExercise(props: Props) {
     setStatus(stored ? 'Draft saved' : 'Draft not saved')
   }
 
+  // A draft that only repeats the last set is rebuilt after editing, so a corrected
+  // or deleted set cannot come back through it.
+  function isUntouchedPrefill(draft: EntryDraft): boolean {
+    if (!draft.weight && !draft.reps) return true
+    const repeated = prefill(lastWorkSet(entriesRef.current), unit)
+    return draft.weight === repeated.weight && draft.reps === repeated.reps
+  }
+
+  async function finishEditing(): Promise<void> {
+    await persist()
+    if (mountedRef.current && savedRef.current && !dirtyRef.current) nextSet()
+  }
+
   function editSet(set: SetEntry): void {
     if (lock.current || savingRef.current || dirtyRef.current) return
     setError('')
-    if (!savedRef.current && (draftRef.current.weight || draftRef.current.reps)) {
+    if (!savedRef.current && !isUntouchedPrefill(draftRef.current)) {
       if (!store(unfinishedKey, JSON.stringify(draftRef.current))) return
     }
     const next = setDraftValues(set, unit)
@@ -495,6 +530,7 @@ export function WorkoutExercise(props: Props) {
     !todayProgress && previousWork?.length
       ? `Last · ${summary(lastSession!.sets, unit)}`
       : ''
+  const blocksFinishing = pendingCorrection && (Boolean(error) || !validDraft(draft))
   const optionsId = `options-${sessionId}-${exercise.id}`
 
   if (!props.isExpanded) {
@@ -515,7 +551,11 @@ export function WorkoutExercise(props: Props) {
               <span className="exercise-card__group">{props.groupLabel}</span>
             ) : null}
             <span className="exercise-card__name">{exercise.name}</span>
-            {todayProgress ? (
+            {blocksFinishing ? (
+              <span className="exercise-card__summary exercise-card__blocked">
+                Correction not saved
+              </span>
+            ) : todayProgress ? (
               <span className="exercise-card__summary exercise-card__today">
                 {work.length >= workTarget && workTarget > 0 ? (
                   <CheckIcon width={14} height={14} className="exercise-card__done" />
@@ -609,7 +649,9 @@ export function WorkoutExercise(props: Props) {
                 {new Intl.DateTimeFormat(undefined, {
                   month: 'short',
                   day: 'numeric',
-                }).format(new Date(lastSession!.session.startedAt))}
+                }).format(
+                  new Date(sessionPerformedAt(lastSession!.session, lastSession!.sets)),
+                )}
               </span>{' '}
               <span className="previous-performance__value">
                 {summary(lastSession!.sets, unit)}
@@ -620,10 +662,11 @@ export function WorkoutExercise(props: Props) {
               {lastSession ? summary(lastSession.sets, unit) : 'First session'}
             </p>
           )}
-          {!selected && !draft.weight && previousWork?.length ? (
+          {!selected && !completed.length && previousWork?.length ? (
             <button
               type="button"
               className="text-action"
+              style={draft.weight ? { visibility: 'hidden' } : undefined}
               onClick={() => {
                 nextSet(previousWork[0])
                 setStatus('Prefilled from last session')
@@ -762,8 +805,8 @@ export function WorkoutExercise(props: Props) {
             <button
               type="button"
               className="btn btn--secondary next-set"
-              disabled={busy || pendingCorrection}
-              onClick={() => nextSet()}
+              disabled={pendingCorrection && !validDraft(draft)}
+              onClick={() => void finishEditing()}
             >
               Done editing
             </button>
@@ -778,9 +821,9 @@ export function WorkoutExercise(props: Props) {
             Log set
           </button>
         )}
-        {pendingCorrection ? (
+        {selected ? (
           <div className="entry-actions">
-            {error && validDraft(draft) ? (
+            {pendingCorrection && error && validDraft(draft) ? (
               <button
                 type="button"
                 className="btn btn--secondary"
@@ -793,7 +836,7 @@ export function WorkoutExercise(props: Props) {
             <button
               type="button"
               className="btn btn--secondary"
-              disabled={busy}
+              disabled={busy || !pendingCorrection}
               data-cancel-workout-correction={draft.id}
               onClick={cancelCorrection}
             >

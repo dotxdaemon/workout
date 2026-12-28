@@ -1,6 +1,8 @@
 // ABOUTME: Verifies startup side effects that must happen before the app renders.
 // ABOUTME: Guards against first-paint regressions for persisted theme preferences.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import indexHtml from '../index.html?raw'
+import manifestSource from '../public/manifest.webmanifest?raw'
 
 const renderSpy = vi.fn()
 const createRootSpy = vi.fn(() => ({
@@ -52,5 +54,27 @@ describe('main startup', () => {
     expect(createRootSpy).toHaveBeenCalledTimes(1)
     expect(renderSpy).toHaveBeenCalledTimes(1)
     expect(registerAppServiceWorkerSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('paints the saved theme before the app bundle loads', () => {
+    const script = indexHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1]
+    expect(script).toBeTruthy()
+    const key = 'workout-tracker.preferences.v1'
+    const run = () => new Function(script!)()
+    localStorage.setItem(key, JSON.stringify({ theme: 'light' }))
+    run()
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    document.documentElement.removeAttribute('data-theme')
+    localStorage.setItem(key, '{broken')
+    expect(run).not.toThrow()
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull()
+  })
+
+  it('launches on the same canvas color the app renders', () => {
+    const manifest = JSON.parse(manifestSource)
+    const themeColor = indexHtml.match(/name="theme-color" content="([^"]+)"/)?.[1]
+    expect(themeColor).toBe('#101114')
+    expect(manifest.background_color).toBe(themeColor)
+    expect(manifest.theme_color).toBe(themeColor)
   })
 })
